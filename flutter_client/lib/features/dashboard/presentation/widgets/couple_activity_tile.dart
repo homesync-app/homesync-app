@@ -44,8 +44,8 @@ class CoupleActivityTile extends ConsumerWidget {
     final member = members
         ?.where((member) => member.userId == activity['creator_id'])
         .firstOrNull;
-    final isMe =
-        activity['creator_id'] != null && activity['creator_id'] == currentUserId;
+    final isMe = activity['creator_id'] != null &&
+        activity['creator_id'] == currentUserId;
     final rawName = (data['user_name'] as String?)?.trim();
     final partnerFirstName = member?.displayName.trim().split(' ').first ??
         (rawName?.isNotEmpty == true ? rawName!.split(' ').first : null) ??
@@ -159,7 +159,7 @@ class CoupleActivityTile extends ConsumerWidget {
                               style: AppTypography.caption.copyWith(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
-                                color: actorColor,
+                                color: theme.textPrimary,
                               ),
                             ),
                           ),
@@ -175,7 +175,7 @@ class CoupleActivityTile extends ConsumerWidget {
                             '· ${formatTaskActivityTimeLabel(t, activity)}',
                             style: AppTypography.caption.copyWith(
                               fontSize: 11.5,
-                              color: theme.textMuted,
+                              color: theme.textSecondary,
                             ),
                           ),
                         ],

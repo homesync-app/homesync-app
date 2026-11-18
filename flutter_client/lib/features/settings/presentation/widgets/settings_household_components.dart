@@ -408,8 +408,7 @@ class SettingsHouseholdMemberRow extends StatelessWidget {
                           fontWeight:
                               isCurrentUser ? FontWeight.w800 : FontWeight.w700,
                           fontSize: 14,
-                          color:
-                              isCurrentUser ? theme.primary : theme.textPrimary,
+                          color: theme.textPrimary,
                         ),
                       ),
                       if (isCurrentUser)
@@ -417,7 +416,7 @@ class SettingsHouseholdMemberRow extends StatelessWidget {
                           label: t.settingsHouseholdMemberSelfChip,
                           color: theme.primary,
                         ),
-                      if (showOwnerStar)
+                      if (showOwnerStar && roleLabel != t.settingsMemberRoleOwner)
                         _SettingsMemberTinyChip(
                           label: t.settingsHouseholdMemberAdminChip,
                           color: Colors.amber.shade700,

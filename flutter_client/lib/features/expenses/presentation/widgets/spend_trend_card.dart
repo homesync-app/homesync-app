@@ -86,7 +86,7 @@ class SpendTrendCard extends ConsumerWidget {
                     t.trendTitle,
                     style: AppTypography.eyebrow.copyWith(
                       fontSize: 10.5,
-                      color: theme.textSecondary.withValues(alpha: 0.7),
+                      color: theme.textSecondary,
                     ),
                   ),
                 ),
@@ -116,11 +116,15 @@ class SpendTrendCard extends ConsumerWidget {
                 children: [
                   for (final point in points) ...[
                     Expanded(
-                      child: _TrendBar(
-                        point: point,
-                        maxSpent: maxSpent,
-                        localeTag: localeTag,
-                      ),
+                      child: Tooltip(
+                          triggerMode: TooltipTriggerMode.tap,
+                          message:
+                              "${DateFormat.yMMMM(localeTag).format(point.month)} · ${currency.format(point.spent)}",
+                          child: _TrendBar(
+                            point: point,
+                            maxSpent: maxSpent,
+                            localeTag: localeTag,
+                          )),
                     ),
                     if (point != points.last) const SizedBox(width: 8),
                   ],
@@ -173,16 +177,15 @@ class _TrendBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.theme;
     final isCurrent = point.isCurrentMonth;
-    final ratio = maxSpent <= 0 ? 0.0 : (point.spent / maxSpent).clamp(0.0, 1.0);
-    final barColor = isCurrent
-        ? theme.primary
-        : theme.textMuted.withValues(alpha: 0.28);
+    final ratio =
+        maxSpent <= 0 ? 0.0 : (point.spent / maxSpent).clamp(0.0, 1.0);
+    final barColor =
+        isCurrent ? theme.primary : theme.textMuted.withValues(alpha: 0.28);
 
     final rawLabel = DateFormat.MMM(localeTag).format(point.month);
     final label = rawLabel.isEmpty
         ? rawLabel
-        : rawLabel[0].toUpperCase() +
-            rawLabel.substring(1).replaceAll('.', '');
+        : rawLabel[0].toUpperCase() + rawLabel.substring(1).replaceAll('.', '');
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.end,

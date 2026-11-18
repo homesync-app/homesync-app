@@ -501,11 +501,12 @@ class _HomeCoupleViewState extends ConsumerState<HomeCoupleView>
         members.where((member) => member.userId == task.assignedTo).firstOrNull;
 
     return CoupleHomeTaskRow(
+      key: ValueKey(task.id),
       task: task,
       busy: completingTaskIds.contains(task.id),
       assigned: assignedMember,
       currentUserId: ref.watch(currentUserIdProvider),
-      onTap: () => _completeTask(task),
+      onComplete: () => _completeTask(task),
     );
   }
 

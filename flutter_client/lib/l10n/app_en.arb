@@ -1577,7 +1577,7 @@
   "@settingsRoleSuggestionsFriends": {
     "description": "Comma-separated suggestion chips for the friends role dialog. No spaces after commas — the code splits on ','."
   },
-  "settingsMemberRoleOwner": "Owner",
+  "settingsMemberRoleOwner": "Household owner",
   "settingsMemberRoleCouple": "Partner",
   "settingsMemberRoleFriends": "Roommate",
   "settingsMemberRoleDefault": "Member",
@@ -1892,7 +1892,7 @@
   "createTaskWeekdaySunday": "S",
   "createTaskCreateButton": "Create task",
   "addTaskOptionsHeaderTitle": "New task",
-  "addTaskOptionsCustomChip": "Custom",
+  "addTaskOptionsCustomChip": "Write my own task",
   "addTaskOptionsAddTooltip": "Add task",
   "addTaskOptionsAllSuggestedDone": "You've added all the suggested ones",
   "addTaskOptionsCreateCustomBelow": "Create a custom task below.",
@@ -2292,7 +2292,7 @@
       }
     }
   },
-  "trendCurrentMonthLabel": "Spent this month",
+  "trendCurrentMonthLabel": "Your share spent this month",
   "exportCsvTooltip": "Export month (CSV)",
   "exportCsvEmpty": "No entries this month to export",
   "exportCsvShareSubject": "{month} finances — HomeSync",
@@ -2745,7 +2745,7 @@
   "@expensesFormTitleHintIncome": {
     "description": "Hint text in the title field when creating an income entry."
   },
-  "expensesFormTitleHintExpense": "What did you buy? (Optional)",
+  "expensesFormTitleHintExpense": "Description (optional)",
   "@expensesFormTitleHintExpense": {
     "description": "Hint text in the title field when creating an expense entry."
   },
@@ -3099,7 +3099,7 @@
   },
   "membersInviteTitle": "Invite member",
   "membersInviteSubtitle": "Add another person to the household with an invitation code.",
-  "shoppingSearchHint": "I need...",
+  "shoppingSearchHint": "Add a product…",
   "shoppingListTitle": "Current list",
   "shoppingAllDone": "All sorted",
   "shoppingListResolved": "List resolved",
@@ -3448,7 +3448,7 @@
     }
   },
   "tourTasksTitleHas": "Tasks, shared together",
-  "tourTasksBodyHas": "Tap ✓ to complete. Weekly progress helps you see what's left and share the work more fairly.",
+  "tourTasksBodyHas": "Tap a task to see its details. When you’re done, tap the circle on the right.",
   "tourTasksTitleEmpty": "Today at home is empty",
   "tourTasksBodyEmpty": "Your daily tasks will live here. Schedule the first one now and watch it appear — or keep the tour going and do it later.",
   "tourTasksCtaCreate": "Schedule a task",
@@ -5264,7 +5264,7 @@
   "couplePlansTitle": "A little time for two",
   "couplePlansSubtitle": "Little plans, lovely memories.",
   "couplePlansComplete": "We did it",
-  "couplePlansSave": "Save",
+  "couplePlansSave": "Save plan",
   "couplePlansSaved": "Saved",
   "couplePlansNext": "Another idea",
   "couplePlansAlbum": "Our album",
@@ -5330,5 +5330,13 @@
   "notifSettlementReminderTitle": "Balance to settle",
   "notifSettlementReminderBody": "You have {amount} to settle in your household. Settle up from Home.",
   "notifPartnerInviteReminderTitle": "Your household is waiting",
-  "notifPartnerInviteReminderBody": "Share your code from Home to start splitting chores and expenses."
+  "notifPartnerInviteReminderBody": "Share your code from Home to start splitting chores and expenses.",
+  "shoppingAddAction": "Add",
+  "shoppingFocusInput": "Add product",
+  "coupleHomePlansWith": "See plans with {name}",
+  "calendarPreviousWeek": "Previous week",
+  "calendarNextWeek": "Next week",
+  "couplePersonalBalance": "Your balance with {name}",
+  "savingsViewContributions": "View contributions",
+  "expensesFormScanTicket": "Scan receipt"
 }

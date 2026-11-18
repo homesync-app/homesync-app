@@ -2035,7 +2035,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Roommate,Flatmate,Guest,In charge';
 
   @override
-  String get settingsMemberRoleOwner => 'Owner';
+  String get settingsMemberRoleOwner => 'Household owner';
 
   @override
   String get settingsMemberRoleCouple => 'Partner';
@@ -2675,7 +2675,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addTaskOptionsHeaderTitle => 'New task';
 
   @override
-  String get addTaskOptionsCustomChip => 'Custom';
+  String get addTaskOptionsCustomChip => 'Write my own task';
 
   @override
   String get addTaskOptionsAddTooltip => 'Add task';
@@ -3484,7 +3484,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get trendCurrentMonthLabel => 'Spent this month';
+  String get trendCurrentMonthLabel => 'Your share spent this month';
 
   @override
   String get exportCsvTooltip => 'Export month (CSV)';
@@ -3997,7 +3997,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'What is this income for? (Optional)';
 
   @override
-  String get expensesFormTitleHintExpense => 'What did you buy? (Optional)';
+  String get expensesFormTitleHintExpense => 'Description (optional)';
 
   @override
   String get expensesFormTypeExpense => 'Expense';
@@ -4800,7 +4800,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add another person to the household with an invitation code.';
 
   @override
-  String get shoppingSearchHint => 'I need...';
+  String get shoppingSearchHint => 'Add a product…';
 
   @override
   String get shoppingListTitle => 'Current list';
@@ -5410,7 +5410,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourTasksBodyHas =>
-      'Tap ✓ to complete. Weekly progress helps you see what\'s left and share the work more fairly.';
+      'Tap a task to see its details. When you’re done, tap the circle on the right.';
 
   @override
   String get tourTasksTitleEmpty => 'Today at home is empty';
@@ -8565,7 +8565,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couplePlansComplete => 'We did it';
 
   @override
-  String get couplePlansSave => 'Save';
+  String get couplePlansSave => 'Save plan';
 
   @override
   String get couplePlansSaved => 'Saved';
@@ -8726,4 +8726,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notifPartnerInviteReminderBody =>
       'Share your code from Home to start splitting chores and expenses.';
+
+  @override
+  String get shoppingAddAction => 'Add';
+
+  @override
+  String get shoppingFocusInput => 'Add product';
+
+  @override
+  String coupleHomePlansWith(String name) {
+    return 'See plans with $name';
+  }
+
+  @override
+  String get calendarPreviousWeek => 'Previous week';
+
+  @override
+  String get calendarNextWeek => 'Next week';
+
+  @override
+  String couplePersonalBalance(String name) {
+    return 'Your balance with $name';
+  }
+
+  @override
+  String get savingsViewContributions => 'View contributions';
+
+  @override
+  String get expensesFormScanTicket => 'Scan receipt';
 }

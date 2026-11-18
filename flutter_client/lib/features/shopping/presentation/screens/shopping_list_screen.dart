@@ -27,7 +27,8 @@ import '../widgets/shopping_item_sheet.dart';
 // -----------------------------------------------------------------------------
 
 class ShoppingListScreen extends ConsumerStatefulWidget {
-  const ShoppingListScreen({super.key});
+  final FocusNode? inputFocus;
+  const ShoppingListScreen({super.key, this.inputFocus});
 
   @override
   ConsumerState<ShoppingListScreen> createState() => _ShoppingListScreenState();
@@ -36,7 +37,8 @@ class ShoppingListScreen extends ConsumerStatefulWidget {
 class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
   final _scrollController = ScrollController();
   final _inputController = TextEditingController();
-  final FocusNode _inputFocus = FocusNode();
+  final FocusNode _fallbackFocus = FocusNode();
+  FocusNode get _inputFocus => widget.inputFocus ?? _fallbackFocus;
 
   // 'recent' empieza expandida para que los artículos recién comprados sean visibles
   // inmediatamente (ej: después de vincular con un ticket escaneado).
@@ -62,7 +64,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
     _suggestionsVal.dispose();
     _scrollController.dispose();
     _inputController.dispose();
-    _inputFocus.dispose();
+    _fallbackFocus.dispose();
     super.dispose();
   }
 
@@ -667,7 +669,8 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                       onEditingComplete: () {},
                       decoration: InputDecoration(
                         hintText: t.shoppingSearchHint,
-                        hintStyle: TextStyle(color: context.theme.textMuted),
+                        hintStyle:
+                            TextStyle(color: context.theme.textSecondary),
                         filled: true,
                         fillColor: context.theme.surfaceVariant.withValues(
                           alpha: context.theme.isDarkMode ? 0.72 : 1,
@@ -694,73 +697,14 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  AnimatedPress(
-                    scale: 0.93,
-                    onTap: () => _handleSelection(
-                      _inputController.text,
-                      pending,
-                      done,
-                      keepKeyboardReady: true,
-                    ),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: _showAddSuccess
-                            ? AppColors.primary
-                            : context.theme.elevatedSurface,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: _showAddSuccess
-                              ? AppColors.primary.withValues(alpha: 0.82)
-                              : AppColors.primary.withValues(alpha: 0.20),
-                          width: 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: (_showAddSuccess
-                                    ? AppColors.primary
-                                    : context.theme.shadowBase)
-                                .withValues(
-                              alpha: _showAddSuccess
-                                  ? 0.22
-                                  : (context.theme.isDarkMode ? 0.18 : 0.06),
-                            ),
-                            blurRadius: _showAddSuccess ? 18 : 12,
-                            offset: Offset(0, _showAddSuccess ? 6 : 4),
-                          ),
-                        ],
-                      ),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        switchInCurve: Curves.easeOutBack,
-                        switchOutCurve: Curves.easeInCubic,
-                        transitionBuilder: (child, animation) {
-                          return FadeTransition(
-                            opacity: animation,
-                            child: ScaleTransition(
-                              scale: animation,
-                              child: child,
-                            ),
-                          );
-                        },
-                        child: _showAddSuccess
-                            ? const Icon(
-                                Icons.check_rounded,
-                                key: ValueKey('success'),
-                                color: Colors.white,
-                                size: 26,
-                              )
-                            : const Icon(
-                                Icons.add_rounded,
-                                key: ValueKey('idle'),
-                                color: AppColors.primary,
-                                size: 28,
-                              ),
-                      ),
-                    ),
+                  FilledButton.tonal(
+                    onPressed: () => _inputController.text.trim().isEmpty
+                        ? _inputFocus.requestFocus()
+                        : _handleSelection(_inputController.text, pending, done,
+                            keepKeyboardReady: true),
+                    child: _showAddSuccess
+                        ? const Icon(Icons.check_rounded)
+                        : Text(t.shoppingAddAction),
                   ),
                 ],
               ),

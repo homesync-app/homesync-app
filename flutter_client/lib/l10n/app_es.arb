@@ -869,7 +869,7 @@
   "@homeCoupleTasksTitle": {
     "description": "Section title above the day-tasks list on the couple home."
   },
-  "homeCoupleActivityTitle": "Movimientos del hogar",
+  "homeCoupleActivityTitle": "Actividad del hogar",
   "@homeCoupleActivityTitle": {
     "description": "Section title above the couple home activity feed. It only lists today's activity (the query starts at midnight)."
   },
@@ -1577,7 +1577,7 @@
   "@settingsRoleSuggestionsFriends": {
     "description": "Comma-separated suggestion chips for the friends role dialog. No spaces after commas — the code splits on ','."
   },
-  "settingsMemberRoleOwner": "Propietario",
+  "settingsMemberRoleOwner": "Titular del hogar",
   "settingsMemberRoleCouple": "Pareja",
   "settingsMemberRoleFriends": "Compañero",
   "settingsMemberRoleDefault": "Miembro",
@@ -1889,7 +1889,7 @@
   "createTaskWeekdaySunday": "D",
   "createTaskCreateButton": "Crear tarea",
   "addTaskOptionsHeaderTitle": "Nueva tarea",
-  "addTaskOptionsCustomChip": "Personalizada",
+  "addTaskOptionsCustomChip": "Escribir mi propia tarea",
   "addTaskOptionsAddTooltip": "Agregar tarea",
   "addTaskOptionsAllSuggestedDone": "Ya tenés todas las sugeridas",
   "addTaskOptionsCreateCustomBelow": "Creá una tarea personalizada abajo.",
@@ -2324,7 +2324,7 @@
       }
     }
   },
-  "trendCurrentMonthLabel": "Gasto de este mes",
+  "trendCurrentMonthLabel": "Tu parte gastada este mes",
   "exportCsvTooltip": "Exportar mes (CSV)",
   "exportCsvEmpty": "No hay movimientos este mes para exportar",
   "exportCsvShareSubject": "Finanzas de {month} — HomeSync",
@@ -2777,7 +2777,7 @@
   "@expensesFormTitleHintIncome": {
     "description": "Hint text in the title field when creating an income entry."
   },
-  "expensesFormTitleHintExpense": "¿Qué compraste? (Opcional)",
+  "expensesFormTitleHintExpense": "Descripción (opcional)",
   "@expensesFormTitleHintExpense": {
     "description": "Hint text in the title field when creating an expense entry."
   },
@@ -3206,7 +3206,7 @@
   },
   "membersInviteTitle": "Invitar miembro",
   "membersInviteSubtitle": "Agregá otra persona al hogar con un código de invitación.",
-  "shoppingSearchHint": "Necesito...",
+  "shoppingSearchHint": "Agregar producto…",
   "shoppingListTitle": "Lista actual",
   "shoppingAllDone": "Todo listo",
   "shoppingListResolved": "Lista resuelta",
@@ -3555,7 +3555,7 @@
     }
   },
   "tourTasksTitleHas": "Las tareas, entre los dos",
-  "tourTasksBodyHas": "Tocá ✓ para completar. El progreso semanal ayuda a ver lo que falta y a repartir mejor el trabajo.",
+  "tourTasksBodyHas": "Tocá una tarea para ver el detalle. Cuando la termines, tocá el círculo de la derecha.",
   "tourTasksTitleEmpty": "Hoy en casa está vacío",
   "tourTasksBodyEmpty": "Acá van a vivir las tareas del día. Programá la primera ahora y vela aparecer — o seguí el recorrido y lo hacés después.",
   "tourTasksCtaCreate": "Programar una tarea",
@@ -6293,7 +6293,7 @@
   "@couplePlansComplete": {
     "description": "Pareja: planes compartidos y álbum de recuerdos, sin aprobaciones ni rachas."
   },
-  "couplePlansSave": "Guardar",
+  "couplePlansSave": "Guardar plan",
   "@couplePlansSave": {
     "description": "Pareja: planes compartidos y álbum de recuerdos, sin aprobaciones ni rachas."
   },
@@ -6504,5 +6504,47 @@
   "notifPartnerInviteReminderBody": "Compartí el código desde Inicio para empezar a repartir tareas y gastos.",
   "@notifPartnerInviteReminderBody": {
     "description": "Cuerpo del recordatorio cuando el hogar compartido sigue con un solo integrante."
+  },
+  "shoppingAddAction": "Agregar",
+  "@shoppingAddAction": {
+    "description": "Botón para agregar el producto escrito a la lista."
+  },
+  "shoppingFocusInput": "Agregar producto",
+  "@shoppingFocusInput": {
+    "description": "Acción central en Compras que enfoca el campo para un nuevo producto."
+  },
+  "coupleHomePlansWith": "Ver planes con {name}",
+  "@coupleHomePlansWith": {
+    "description": "Acceso a los planes con la pareja desde Inicio.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarPreviousWeek": "Semana anterior",
+  "@calendarPreviousWeek": {
+    "description": "Navegación del calendario semanal."
+  },
+  "calendarNextWeek": "Semana siguiente",
+  "@calendarNextWeek": {
+    "description": "Navegación del calendario semanal."
+  },
+  "couplePersonalBalance": "Tu saldo con {name}",
+  "@couplePersonalBalance": {
+    "description": "Título para el saldo interpersonal, separado de la proyección mensual.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsViewContributions": "Ver aportes",
+  "@savingsViewContributions": {
+    "description": "Despliega el historial de aportes de una meta."
+  },
+  "expensesFormScanTicket": "Escanear ticket",
+  "@expensesFormScanTicket": {
+    "description": "Abre el escáner de comprobantes al cargar un gasto."
   }
 }

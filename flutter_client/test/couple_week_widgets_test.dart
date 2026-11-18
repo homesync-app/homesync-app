@@ -354,7 +354,7 @@ void main() {
 
     expect(find.text('Gastaron entre los dos este mes'), findsOneWidget);
     expect(find.text('Lo que pagó cada uno este mes'), findsOneWidget);
-    expect(find.text('Guardar'), findsOneWidget);
+    expect(find.text('Guardar plan'), findsOneWidget);
     expect(find.text('Noche de pelis'), findsOneWidget);
     await _shoot(tester, '02_semana_vacia');
   });

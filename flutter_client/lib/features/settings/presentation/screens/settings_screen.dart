@@ -124,11 +124,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           _buildProfileCard(),
                           const SizedBox(height: AppSpacing.lg),
 
-                          if (!isMinor) ...[
-                            _buildPremiumCard(),
-                            const SizedBox(height: AppSpacing.lg),
-                          ],
-
                           // Hogar: fila que abre su propia pantalla de detalle
                           // (miembros, roles, modo de tareas, invitación).
                           if (!isMinor) ...[
@@ -149,6 +144,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ],
                             ),
                             const SettingsNavGap(),
+                          ],
+
+                          if (!isMinor) ...[
+                            _buildPremiumCard(),
+                            const SizedBox(height: AppSpacing.lg),
                           ],
 
                           // Preferencias: filas compactas que abren un sheet.

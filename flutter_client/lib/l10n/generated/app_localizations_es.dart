@@ -1196,7 +1196,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeCoupleTasksTitle => 'Hoy en casa';
 
   @override
-  String get homeCoupleActivityTitle => 'Movimientos del hogar';
+  String get homeCoupleActivityTitle => 'Actividad del hogar';
 
   @override
   String get homeCoupleActivityEmptyTitle => 'Hoy todavía no hubo movimientos';
@@ -2043,7 +2043,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Compañero,Roommate,Invitado,Responsable';
 
   @override
-  String get settingsMemberRoleOwner => 'Propietario';
+  String get settingsMemberRoleOwner => 'Titular del hogar';
 
   @override
   String get settingsMemberRoleCouple => 'Pareja';
@@ -2684,7 +2684,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get addTaskOptionsHeaderTitle => 'Nueva tarea';
 
   @override
-  String get addTaskOptionsCustomChip => 'Personalizada';
+  String get addTaskOptionsCustomChip => 'Escribir mi propia tarea';
 
   @override
   String get addTaskOptionsAddTooltip => 'Agregar tarea';
@@ -3509,7 +3509,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get trendCurrentMonthLabel => 'Gasto de este mes';
+  String get trendCurrentMonthLabel => 'Tu parte gastada este mes';
 
   @override
   String get exportCsvTooltip => 'Exportar mes (CSV)';
@@ -4022,7 +4022,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expensesFormTitleHintIncome => '¿De qué es el ingreso? (Opcional)';
 
   @override
-  String get expensesFormTitleHintExpense => '¿Qué compraste? (Opcional)';
+  String get expensesFormTitleHintExpense => 'Descripción (opcional)';
 
   @override
   String get expensesFormTypeExpense => 'Gasto';
@@ -4831,7 +4831,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Agregá otra persona al hogar con un código de invitación.';
 
   @override
-  String get shoppingSearchHint => 'Necesito...';
+  String get shoppingSearchHint => 'Agregar producto…';
 
   @override
   String get shoppingListTitle => 'Lista actual';
@@ -5444,7 +5444,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourTasksBodyHas =>
-      'Tocá ✓ para completar. El progreso semanal ayuda a ver lo que falta y a repartir mejor el trabajo.';
+      'Tocá una tarea para ver el detalle. Cuando la termines, tocá el círculo de la derecha.';
 
   @override
   String get tourTasksTitleEmpty => 'Hoy en casa está vacío';
@@ -8616,7 +8616,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get couplePlansComplete => 'Lo hicimos';
 
   @override
-  String get couplePlansSave => 'Guardar';
+  String get couplePlansSave => 'Guardar plan';
 
   @override
   String get couplePlansSaved => 'Guardado';
@@ -8778,4 +8778,32 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get notifPartnerInviteReminderBody =>
       'Compartí el código desde Inicio para empezar a repartir tareas y gastos.';
+
+  @override
+  String get shoppingAddAction => 'Agregar';
+
+  @override
+  String get shoppingFocusInput => 'Agregar producto';
+
+  @override
+  String coupleHomePlansWith(String name) {
+    return 'Ver planes con $name';
+  }
+
+  @override
+  String get calendarPreviousWeek => 'Semana anterior';
+
+  @override
+  String get calendarNextWeek => 'Semana siguiente';
+
+  @override
+  String couplePersonalBalance(String name) {
+    return 'Tu saldo con $name';
+  }
+
+  @override
+  String get savingsViewContributions => 'Ver aportes';
+
+  @override
+  String get expensesFormScanTicket => 'Escanear ticket';
 }

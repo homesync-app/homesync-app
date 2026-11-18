@@ -87,6 +87,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
 
   // Anchor keys for the onboarding coachmark tour. Live for the lifetime of
   // MainScreen so the registry stays consistent across rebuilds.
+  final _shoppingInputFocus = FocusNode();
   final GlobalKey _rewardsTabKey = GlobalKey(debugLabel: 'tour_rewards_tab');
   final GlobalKey _expensesTabKey = GlobalKey(debugLabel: 'tour_expenses_tab');
   TourTargetKeysNotifier? _tourTargetKeys;
@@ -154,6 +155,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
 
   @override
   void dispose() {
+    _shoppingInputFocus.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _notifService.dispose();
     for (final controller in _tabScrollControllers.values) {
@@ -695,14 +697,20 @@ class _MainScreenState extends ConsumerState<MainScreen>
         )
         .toList(growable: false);
 
+    final shoppingAction = caps.type == HouseholdType.couple &&
+        currentIndex ==
+            indexForMainTab(caps, MainTab.shopping,
+                currentMember: _currentMember);
     return CustomBottomNav(
       currentIndex: currentIndex,
       items: navItems,
       onTap: (index) => _setBottomNavIndex(index, source: 'bottom_nav'),
-      actionLabel: t.homeFabActions,
-      onAction: caps.type == HouseholdType.couple
-          ? () => showCoupleActionsSheet(context)
-          : null,
+      actionLabel: shoppingAction ? t.shoppingFocusInput : t.homeFabActions,
+      onAction: shoppingAction
+          ? () => _shoppingInputFocus.requestFocus()
+          : caps.type == HouseholdType.couple
+              ? () => showCoupleActionsSheet(context)
+              : null,
     );
   }
 
@@ -760,7 +768,9 @@ class _MainScreenState extends ConsumerState<MainScreen>
               : Icons.shopping_cart_rounded,
           screen: _currentMember?.isChild == true
               ? const FamilyRewardsScreen(key: ValueKey(MainTab.shopping))
-              : const ShoppingListScreen(key: ValueKey(MainTab.shopping)),
+              : ShoppingListScreen(
+                  key: const ValueKey(MainTab.shopping),
+                  inputFocus: _shoppingInputFocus),
         ),
     };
   }

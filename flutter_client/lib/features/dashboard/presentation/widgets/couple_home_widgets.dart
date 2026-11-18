@@ -52,7 +52,7 @@ class CoupleHomeWelcome extends StatelessWidget {
             children: [
               Flexible(
                 child: Text(
-                  t.couplePlansTitle,
+                  t.coupleHomePlansWith(partner!.displayName.split(' ').first),
                   style: AppTypography.caption.copyWith(
                     color: theme.primary,
                     fontWeight: FontWeight.w700,
@@ -77,7 +77,8 @@ class CoupleHomeWelcome extends StatelessWidget {
         height: 100,
         child: duo != null
             ? Image.asset(duo, fit: BoxFit.contain, cacheWidth: 396)
-            : const Center(child: CoupleArt(kind: CoupleArtKind.home, size: 84)),
+            : const Center(
+                child: CoupleArt(kind: CoupleArtKind.home, size: 84)),
       ),
     );
     return CoupleSurface(
@@ -121,83 +122,114 @@ class CoupleHomeWelcome extends StatelessWidget {
   }
 }
 
-/// One tappable task; the completion orchestration stays in the home screen.
-class CoupleHomeTaskRow extends StatelessWidget {
+/// Task details and completion are independent touch targets.
+class CoupleHomeTaskRow extends StatefulWidget {
   final TaskModel task;
   final MemberModel? assigned;
   final String? currentUserId;
   final bool busy;
-  final VoidCallback onTap;
+  final VoidCallback onComplete;
   const CoupleHomeTaskRow({
     super.key,
     required this.task,
     required this.assigned,
     required this.currentUserId,
     required this.busy,
-    required this.onTap,
+    required this.onComplete,
   });
   @override
+  State<CoupleHomeTaskRow> createState() => _CoupleHomeTaskRowState();
+}
+
+class _CoupleHomeTaskRowState extends State<CoupleHomeTaskRow> {
+  bool expanded = false;
+  @override
   Widget build(BuildContext context) {
+    final task = widget.task;
+    final assigned = widget.assigned;
+    final currentUserId = widget.currentUserId;
+    final busy = widget.busy;
     final theme = context.theme;
     final t = AppLocalizations.of(context);
     final title = localizedTaskTitle(t, task);
     final owner = assigned == null
         ? t.familyTaskCardUnassignedToday
-        : assigned!.userId == currentUserId
+        : assigned.userId == currentUserId
             ? t.coupleWeekYou
-            : assigned!.displayName.split(' ').first;
-    return AnimatedPress(
-      onTap: busy ? null : onTap,
-      semanticLabel: '${t.coupleHomeCompleteTask(title)}. $owner',
-      excludeChildSemantics: true,
-      child: CoupleSurface(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Row(
-          children: [
-            ExcludeSemantics(child: _HomeMemberFace(member: assigned)),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppTypography.cardTitle
-                        .copyWith(color: theme.textPrimary),
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    owner,
-                    style: AppTypography.caption
-                        .copyWith(color: theme.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            SizedBox.square(
-              dimension: 36,
-              child: busy
-                  ? Padding(
-                      padding: const EdgeInsets.all(7),
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: theme.primary,
-                      ),
-                    )
-                  : DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: theme.textMuted.withValues(alpha: 0.5),
-                          width: 2,
-                        ),
+            : assigned.displayName.split(' ').first;
+    return CoupleSurface(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+              child: AnimatedPress(
+                  onTap: () => setState(() => expanded = !expanded),
+                  child: Row(children: [
+                    ExcludeSemantics(child: _HomeMemberFace(member: assigned)),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: AppTypography.cardTitle
+                                .copyWith(color: theme.textPrimary),
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            owner,
+                            style: AppTypography.caption
+                                .copyWith(color: theme.textSecondary),
+                          ),
+                        ],
                       ),
                     ),
-            ),
-          ],
-        ),
-      ),
+                  ]))),
+          AnimatedPress(
+              onTap: busy ? null : widget.onComplete,
+              semanticLabel: t.coupleHomeCompleteTask(title),
+              excludeChildSemantics: true,
+              child: SizedBox.square(
+                  dimension: 48,
+                  child: Center(
+                      child: SizedBox.square(
+                    dimension: 36,
+                    child: busy
+                        ? Padding(
+                            padding: const EdgeInsets.all(7),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: theme.primary,
+                            ),
+                          )
+                        : DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: theme.textMuted.withValues(alpha: 0.5),
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                  )))),
+        ]),
+        if (expanded)
+          Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(localizedCategoryName(t, task.category),
+                        style: AppTypography.caption
+                            .copyWith(color: theme.textSecondary)),
+                    if (task.description?.trim().isNotEmpty == true)
+                      Text(task.description!,
+                          style: AppTypography.body
+                              .copyWith(color: theme.textPrimary)),
+                    if (task.isRecurring) Text(task.recurrenceLabel(t)),
+                  ])),
+      ]),
     );
   }
 }
@@ -309,7 +341,7 @@ class CoupleHomeBalance extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, constraints) {
                   if (canSettle &&
-                      constraints.maxWidth >= 330 &&
+                      constraints.maxWidth >= 285 &&
                       MediaQuery.textScalerOf(context).scale(14) <= 16) {
                     return Row(
                       children: [

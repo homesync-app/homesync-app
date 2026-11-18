@@ -214,15 +214,18 @@ void main() {
               assigned: null,
               currentUserId: 'me',
               busy: busy,
-              onTap: () => calls++,
+              onComplete: () => calls++,
             ),
           ),
         );
     await tester.pumpWidget(app(false));
     await tester.tap(find.text('Regar las plantas'));
+    expect(calls, 0);
+    final complete = find.bySemanticsLabel(RegExp('Completar.*Regar'));
+    await tester.tap(complete);
     expect(calls, 1);
     await tester.pumpWidget(app(true));
-    await tester.tap(find.text('Regar las plantas'));
+    await tester.tap(complete);
     expect(calls, 1);
     expect(tester.takeException(), isNull);
   });

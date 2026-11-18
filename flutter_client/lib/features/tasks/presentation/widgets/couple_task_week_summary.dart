@@ -10,7 +10,6 @@ import 'package:homesync_client/features/household/presentation/providers/househ
 import 'package:homesync_client/features/tasks/presentation/providers/task_provider.dart';
 import 'package:homesync_client/l10n/generated/app_localizations.dart';
 import 'package:homesync_client/shared/widgets/app_state_views.dart';
-import 'package:homesync_client/shared/widgets/premium_avatar_art.dart';
 
 /// The useful weekly contribution summary lives with the tasks it describes.
 class CoupleTaskWeekSummary extends ConsumerWidget {
@@ -59,58 +58,14 @@ class CoupleTaskWeekSummary extends ConsumerWidget {
         ),
         data: (contribution) => CoupleSurface(
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
+          child: Text(
+              [
                 t.coupleWeekDuoTitle,
-                style: AppTypography.cardTitle
-                    .copyWith(color: context.theme.textPrimary),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              for (var index = 0; index < members.length; index++) ...[
-                if (index > 0) const SizedBox(height: AppSpacing.sm),
-                Builder(
-                  builder: (context) {
-                    final member = members[index];
-                    final done = contribution.members
-                        .where((item) => item.userId == member.userId)
-                        .firstOrNull;
-                    return Row(
-                      children: [
-                        ExcludeSemantics(
-                          child: MemberPortrait(
-                            name: member.displayName,
-                            avatarUrl: member.avatarUrl,
-                            size: 32,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: Text(
-                            member.userId == userId
-                                ? t.coupleWeekYou
-                                : member.displayName.split(' ').first,
-                            style: AppTypography.bodyStrong
-                                .copyWith(color: context.theme.textPrimary),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Flexible(
-                          child: Text(
-                            t.coupleTasksCompletedCount(done?.tasksDone ?? 0),
-                            textAlign: TextAlign.end,
-                            style: AppTypography.caption
-                                .copyWith(color: context.theme.textSecondary),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ],
-            ],
-          ),
+                for (final member in members)
+                  '${member.userId == userId ? t.coupleWeekYou : member.displayName.split(" ").first} · ${t.coupleTasksCompletedCount(contribution.members.where((item) => item.userId == member.userId).firstOrNull?.tasksDone ?? 0)}',
+              ].join('   '),
+              style: AppTypography.caption
+                  .copyWith(color: context.theme.textSecondary)),
         ),
       ),
     );

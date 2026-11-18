@@ -54,20 +54,13 @@ class _ContributionHistory extends ConsumerWidget {
       data: (list) {
         if (list.isEmpty) return const SizedBox.shrink();
         final visible = list.take(3).toList();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        return ExpansionTile(
+          key: PageStorageKey(goalId),
+          tilePadding: EdgeInsets.zero,
+          title: Text(t.savingsViewContributions,
+              style:
+                  AppTypography.bodyStrong.copyWith(color: theme.textPrimary)),
           children: [
-            const SizedBox(height: 16),
-            Divider(height: 1, color: theme.divider),
-            const SizedBox(height: 12),
-            Text(
-              t.savingsHistoryTitle,
-              style: AppTypography.eyebrow.copyWith(
-                fontSize: 12,
-                color: theme.textMuted,
-              ),
-            ),
-            const SizedBox(height: 10),
             for (final c in visible)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),

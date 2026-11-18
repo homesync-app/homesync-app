@@ -1931,7 +1931,7 @@ abstract class AppLocalizations {
   /// Section title above the couple home activity feed. It only lists today's activity (the query starts at midnight).
   ///
   /// In es, this message translates to:
-  /// **'Movimientos del hogar'**
+  /// **'Actividad del hogar'**
   String get homeCoupleActivityTitle;
 
   /// No description provided for @homeCoupleActivityEmptyTitle.
@@ -3150,7 +3150,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsMemberRoleOwner.
   ///
   /// In es, this message translates to:
-  /// **'Propietario'**
+  /// **'Titular del hogar'**
   String get settingsMemberRoleOwner;
 
   /// No description provided for @settingsMemberRoleCouple.
@@ -4206,7 +4206,7 @@ abstract class AppLocalizations {
   /// No description provided for @addTaskOptionsCustomChip.
   ///
   /// In es, this message translates to:
-  /// **'Personalizada'**
+  /// **'Escribir mi propia tarea'**
   String get addTaskOptionsCustomChip;
 
   /// No description provided for @addTaskOptionsAddTooltip.
@@ -5496,7 +5496,7 @@ abstract class AppLocalizations {
   /// No description provided for @trendCurrentMonthLabel.
   ///
   /// In es, this message translates to:
-  /// **'Gasto de este mes'**
+  /// **'Tu parte gastada este mes'**
   String get trendCurrentMonthLabel;
 
   /// No description provided for @exportCsvTooltip.
@@ -6336,7 +6336,7 @@ abstract class AppLocalizations {
   /// Hint text in the title field when creating an expense entry.
   ///
   /// In es, this message translates to:
-  /// **'¿Qué compraste? (Opcional)'**
+  /// **'Descripción (opcional)'**
   String get expensesFormTitleHintExpense;
 
   /// Toggle label for 'Expense' type in the form.
@@ -7542,7 +7542,7 @@ abstract class AppLocalizations {
   /// No description provided for @shoppingSearchHint.
   ///
   /// In es, this message translates to:
-  /// **'Necesito...'**
+  /// **'Agregar producto…'**
   String get shoppingSearchHint;
 
   /// No description provided for @shoppingListTitle.
@@ -8580,7 +8580,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourTasksBodyHas.
   ///
   /// In es, this message translates to:
-  /// **'Tocá ✓ para completar. El progreso semanal ayuda a ver lo que falta y a repartir mejor el trabajo.'**
+  /// **'Tocá una tarea para ver el detalle. Cuando la termines, tocá el círculo de la derecha.'**
   String get tourTasksBodyHas;
 
   /// No description provided for @tourTasksTitleEmpty.
@@ -13555,7 +13555,7 @@ abstract class AppLocalizations {
   /// Pareja: planes compartidos y álbum de recuerdos, sin aprobaciones ni rachas.
   ///
   /// In es, this message translates to:
-  /// **'Guardar'**
+  /// **'Guardar plan'**
   String get couplePlansSave;
 
   /// Pareja: planes compartidos y álbum de recuerdos, sin aprobaciones ni rachas.
@@ -13827,6 +13827,54 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Compartí el código desde Inicio para empezar a repartir tareas y gastos.'**
   String get notifPartnerInviteReminderBody;
+
+  /// Botón para agregar el producto escrito a la lista.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar'**
+  String get shoppingAddAction;
+
+  /// Acción central en Compras que enfoca el campo para un nuevo producto.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar producto'**
+  String get shoppingFocusInput;
+
+  /// Acceso a los planes con la pareja desde Inicio.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver planes con {name}'**
+  String coupleHomePlansWith(String name);
+
+  /// Navegación del calendario semanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Semana anterior'**
+  String get calendarPreviousWeek;
+
+  /// Navegación del calendario semanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Semana siguiente'**
+  String get calendarNextWeek;
+
+  /// Título para el saldo interpersonal, separado de la proyección mensual.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu saldo con {name}'**
+  String couplePersonalBalance(String name);
+
+  /// Despliega el historial de aportes de una meta.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver aportes'**
+  String get savingsViewContributions;
+
+  /// Abre el escáner de comprobantes al cargar un gasto.
+  ///
+  /// In es, this message translates to:
+  /// **'Escanear ticket'**
+  String get expensesFormScanTicket;
 }
 
 class _AppLocalizationsDelegate

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:homesync_client/shared/widgets/design/app_card.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -815,7 +816,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
     // cream gradient washed the whole screen into one tone. The white card
     // lets the colored stat tiles, the month pill and the amount carry the
     // contrast.
-    return Container(
+    final monthlyCard = Container(
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -860,19 +861,15 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Text(mainLabel,
+                        style: AppTypography.bodyStrong
+                            .copyWith(color: theme.textPrimary)),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xxs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
-                          child: Text(
-                            mainLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.eyebrow.copyWith(
-                              color: theme.textSecondary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
                         // Análisis (tendencia + presupuestos): viven en un
                         // sheet para no cargar el scroll de Movimientos.
                         AnimatedPress(
@@ -884,8 +881,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: theme.surfaceVariant.withValues(alpha: 0.65),
-                              borderRadius: BorderRadius.circular(AppRadii.pill),
+                              color:
+                                  theme.surfaceVariant.withValues(alpha: 0.65),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadii.pill),
                               border: Border.all(
                                 color: theme.border.withValues(alpha: 0.7),
                               ),
@@ -911,7 +910,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
+
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
@@ -1033,7 +1032,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
                   ],
                 ),
               ),
-              if (hasIncome || showDebtChip || showCoupleDebtFooter)
+              if (hasIncome || showDebtChip)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
@@ -1051,23 +1050,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (showCoupleDebtFooter)
-                        _buildCoupleDebtFooterRow(
-                          partnerId: partnerMember.userId,
-                          partnerFullName: partnerMember.displayName,
-                          partnerAvatarUrl: partnerMember.avatarUrl,
-                          balance: myDebtBalance,
-                        ),
-                      if (showCoupleDebtFooter && hasIncome)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: AppSpacing.sm,
-                          ),
-                          child: Divider(
-                            height: 1,
-                            color: theme.border.withValues(alpha: 0.55),
-                          ),
-                        ),
                       if (hasIncome || showDebtChip)
                         Row(
                           children: _withFooterDividers(theme, [
@@ -1086,8 +1068,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
                                 t.expensesProjectionPendingShare,
                                 projectedPending,
                                 theme.textSecondary,
-                                onTap: () =>
-                                    _showPendingBreakdownSheet(projectedPending),
+                                onTap: () => _showPendingBreakdownSheet(
+                                    projectedPending),
                               ),
                             if (hasIncome)
                               _buildProjectionStat(
@@ -1110,7 +1092,28 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
           ),
         ],
       ),
-    ).animateEntrance(delay: 100);
+    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      monthlyCard,
+      if (showCoupleDebtFooter) ...[
+        const SizedBox(height: AppSpacing.sm),
+        AppCard(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+              t.couplePersonalBalance(
+                  partnerMember.displayName.split(' ').first),
+              style:
+                  AppTypography.bodyStrong.copyWith(color: theme.textPrimary)),
+          const SizedBox(height: AppSpacing.xs),
+          _buildCoupleDebtFooterRow(
+              partnerId: partnerMember.userId,
+              partnerFullName: partnerMember.displayName,
+              partnerAvatarUrl: partnerMember.avatarUrl,
+              balance: myDebtBalance),
+        ])),
+      ],
+    ]).animateEntrance(delay: 100);
   }
 
   Widget _buildCoupleDebtFooterRow({

@@ -198,21 +198,40 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               children: [
                 _buildWeekHeader(),
                 Expanded(
-                  child: ListView.builder(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: AppSpacing.lg)
-                            .copyWith(bottom: 120),
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: 7,
-                    itemBuilder: (context, index) {
-                      final dayDate = _weekStart.add(Duration(days: index));
-                      final isToday = DateTime.now().isSameDay(dayDate);
-                      final tasksForDay = scheduledTasks[dayDate] ?? [];
+                  child: Builder(builder: (context) {
+                    final today = DateTime.now();
+                    final firstDay = today.isSameDay(
+                            _weekStart.add(Duration(days: today.weekday - 1)))
+                        ? today.weekday - 1
+                        : 0;
+                    const anchor = ValueKey('week-focus');
+                    Widget day(int i) {
+                      final date = _weekStart.add(Duration(days: i));
+                      return _buildDaySection(date, scheduledTasks[date] ?? [],
+                          today.isSameDay(date));
+                    }
 
-                      return _buildDaySection(dayDate, tasksForDay, isToday)
-                          .animateEntrance(delay: index * 50);
-                    },
-                  ),
+                    return CustomScrollView(
+                        key: ValueKey(_weekStart),
+                        center: anchor,
+                        slivers: [
+                          if (firstDay > 0)
+                            SliverPadding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.lg),
+                                sliver: SliverList.list(children: [
+                                  for (var i = firstDay - 1; i >= 0; i--) day(i)
+                                ])),
+                          SliverPadding(
+                              key: anchor,
+                              padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.lg)
+                                  .copyWith(bottom: 120),
+                              sliver: SliverList.list(children: [
+                                for (var i = firstDay; i < 7; i++) day(i)
+                              ])),
+                        ]);
+                  }),
                 ),
               ],
             ),
@@ -226,9 +245,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final theme = context.theme;
     final t = AppLocalizations.of(context);
     final localeTag = Localizations.localeOf(context).toString();
-    final monthFormat = DateFormat('MMMM yyyy', localeTag);
-    final startMonth = monthFormat.format(_weekStart);
-    final monthYear = startMonth[0].toUpperCase() + startMonth.substring(1);
+    final end = _weekStart.add(const Duration(days: 6));
+    final first = (_weekStart.year == end.year
+            ? DateFormat.MMMd(localeTag)
+            : DateFormat.yMMMd(localeTag))
+        .format(_weekStart);
+    final range = '$first – ${DateFormat.yMMMd(localeTag).format(end)}';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
@@ -265,7 +287,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      monthYear,
+                      range,
                       style: AppTypography.sectionTitle.copyWith(
                         fontSize: 22,
                         letterSpacing: -0.8,
@@ -280,11 +302,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   _buildArrowButton(
                     icon: Icons.chevron_left_rounded,
                     onTap: _previousWeek,
+                    label: t.calendarPreviousWeek,
                   ),
                   const SizedBox(width: 12),
                   _buildArrowButton(
                     icon: Icons.chevron_right_rounded,
                     onTap: _nextWeek,
+                    label: t.calendarNextWeek,
                   ),
                 ],
               ),
@@ -296,14 +320,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   Widget _buildArrowButton({
+    required String label,
     required IconData icon,
     required VoidCallback onTap,
   }) {
     final theme = context.theme;
     return AnimatedPress(
       onTap: onTap,
+      semanticLabel: label,
       child: Container(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: theme.elevatedSurface,
           borderRadius: BorderRadius.circular(14),
@@ -323,6 +349,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final dayNameFull = DateFormat('EEEE', localeTag).format(date);
     final dayName = dayNameFull[0].toUpperCase() + dayNameFull.substring(1);
 
+    if (tasks.isEmpty)
+      return Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Text(
+              '${isToday ? t.tasksSectionToday : dayName} · ${t.calendarNoTasksScheduled}',
+              style:
+                  AppTypography.caption.copyWith(color: theme.textSecondary)));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -332,7 +365,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           child: Row(
             children: [
               Text(
-                isToday ? 'Hoy, $dayName' : dayName,
+                isToday ? '${t.tasksSectionToday}, $dayName' : dayName,
                 style: AppTypography.cardTitle.copyWith(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
@@ -358,54 +391,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ],
           ),
         ),
-        if (tasks.isEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
-            decoration: BoxDecoration(
-              color: theme.surfaceVariant.withValues(
-                alpha: theme.isDarkMode ? 0.72 : 0.5,
-              ),
-              borderRadius: BorderRadius.circular(AppRadii.xl),
-              border: Border.all(
-                color: theme.border
-                    .withValues(alpha: theme.isDarkMode ? 0.75 : 0.3),
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: theme.textMuted.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.wb_sunny_rounded,
-                    color: theme.textMuted,
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    t.calendarNoTasksScheduled,
-                    style: AppTypography.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: theme.textMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          )
-        else
-          ...tasks.map(
-            (task) => _CalendarTaskCard(
-              task: task,
-              onEdit: () => widget.onEdit(task),
-              onSchedule: () => widget.onSchedule(task),
-            ),
+        ...tasks.map(
+          (task) => _CalendarTaskCard(
+            task: task,
+            onEdit: () => widget.onEdit(task),
+            onSchedule: () => widget.onSchedule(task),
           ),
+        ),
       ],
     );
   }

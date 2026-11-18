@@ -289,7 +289,7 @@ class CouplePlansView extends StatelessWidget {
                     label:
                         completed ? t.couplePlansUndo : t.couplePlansComplete,
                     icon: completed ? Icons.undo_rounded : Icons.check_rounded,
-                    primary: !completed,
+                    primary: saved && !completed,
                     onTap: busy
                         ? null
                         : () => onAction(
@@ -303,6 +303,7 @@ class CouplePlansView extends StatelessWidget {
                     icon: saved
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
+                    primary: !saved && !completed,
                     selected: saved,
                     onTap: busy
                         ? null

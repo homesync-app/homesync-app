@@ -42,6 +42,11 @@ class RecurrentesTab extends ConsumerWidget {
     final t = AppLocalizations.of(context);
     final templatesAsync = ref.watch(expenseTemplateControllerProvider);
 
+    final members = isCouple ? ref.watch(householdMembersProvider).value : null;
+    final create = TextButton.icon(
+        onPressed: () => onTemplateForm(context, initialType: 'expense'),
+        icon: const Icon(Icons.add_rounded),
+        label: Text(t.subsSuggestionCreate));
     return templatesAsync.when(
       loading: () => const Center(child: AppLoader()),
       error: (error, stackTrace) => AppErrorState(
@@ -106,12 +111,21 @@ class RecurrentesTab extends ConsumerWidget {
                               ),
                             ),
                           ),
+                          if (isCouple) create,
                           const SizedBox(height: 48),
                         ],
                       ),
                     ),
                   )
                 else ...[
+                  if (isCouple)
+                    SliverToBoxAdapter(
+                        child: Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.md),
+                                child: create))),
                   if (incomes.isNotEmpty) ...[
                     _buildSectionHeader(
                       context,
@@ -127,6 +141,11 @@ class RecurrentesTab extends ConsumerWidget {
                             incomes[index],
                             index,
                             AppColors.success,
+                            owner: members
+                                ?.where((m) =>
+                                    m.userId == incomes[index].payerDefault)
+                                .firstOrNull
+                                ?.displayName,
                             isCouple: isCouple,
                           ),
                           childCount: incomes.length,
@@ -219,6 +238,7 @@ class RecurrentesTab extends ConsumerWidget {
     ExpenseTemplateModel template,
     int index,
     Color? overrideColor, {
+    String? owner,
     required bool isCouple,
   }) {
     final color = overrideColor ??
@@ -296,6 +316,10 @@ class RecurrentesTab extends ConsumerWidget {
                         color: AppColors.textPrimary,
                       ),
                     ),
+                    if (owner?.isNotEmpty == true)
+                      Text(owner!,
+                          style: AppTypography.bodyStrong
+                              .copyWith(color: theme.textPrimary)),
                     const SizedBox(height: 2),
                     Text(
                       AppLocalizations.of(context)

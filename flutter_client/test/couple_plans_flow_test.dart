@@ -114,7 +114,7 @@ void main() {
     final repo = _PlansRepository();
     addTearDown(repo.changes.close);
     await _mount(tester, repo);
-    await tester.tap(find.text('Guardar'));
+    await tester.tap(find.text('Guardar plan'));
     await tester.pumpAndSettle();
     expect(find.text('Guardado'), findsOneWidget);
     repo.gate = Completer<void>();
