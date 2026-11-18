@@ -446,7 +446,10 @@ class _HomeCoupleViewState extends ConsumerState<HomeCoupleView>
                   AppTypography.sectionTitle.copyWith(color: theme.textPrimary),
             );
             final action = TextButton(
-              onPressed: () => _goTo(MainTab.tasks),
+              onPressed: () {
+                ref.read(taskViewModeProvider.notifier).setCalendar();
+                _goTo(MainTab.tasks);
+              },
               child: Text(t.homeViewWeekButton),
             );
             if (constraints.maxWidth < 330 ||

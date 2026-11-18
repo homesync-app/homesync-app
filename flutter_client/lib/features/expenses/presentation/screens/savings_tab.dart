@@ -396,7 +396,7 @@ class SavingsTab extends ConsumerWidget {
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
                       height: 1,
-                      color: goalColor,
+                      color: theme.textPrimary,
                     ),
                   ),
               ],

@@ -13875,6 +13875,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Escanear ticket'**
   String get expensesFormScanTicket;
+
+  /// Aviso al intentar agregar un producto que ya está pendiente.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} ya está en la lista.'**
+  String shoppingAlreadyListed(String name);
 }
 
 class _AppLocalizationsDelegate

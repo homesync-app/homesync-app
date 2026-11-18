@@ -312,7 +312,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _handleBackNavigation() {
-    ref.read(bottomNavIndexProvider.notifier).setIndex(0);
     Navigator.pop(context);
   }
 
@@ -909,47 +908,21 @@ class _SettingsHeader extends StatelessWidget {
     final theme = context.theme;
     final t = AppLocalizations.of(context);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            theme.primary.withValues(alpha: 0.06),
-            theme.scaffoldBackground,
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 20, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconButton(
-                onPressed: onBack,
-                icon: Icon(
-                  Icons.arrow_back_rounded,
-                  color: theme.textPrimary,
-                  size: 28,
-                ),
-                tooltip: t.settingsBackTooltip,
-              ),
-              const SizedBox(height: 18),
-              Padding(
-                padding: const EdgeInsets.only(left: AppSpacing.sm),
-                child: Text(
-                  t.settingsAppBarTitle,
-                  style: AppTypography.heroAmount.copyWith(
-                    height: 0.95,
-                    color: theme.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 20, 12),
+        child: Row(children: [
+          IconButton(
+              onPressed: onBack,
+              tooltip: t.settingsBackTooltip,
+              icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary)),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+              child: Text(t.settingsAppBarTitle,
+                  style: AppTypography.screenTitle
+                      .copyWith(color: theme.textPrimary))),
+        ]),
       ),
     );
   }

@@ -103,7 +103,8 @@ class TaskSearchQuery extends _$TaskSearchQuery {
   void setQuery(String query) => state = query;
 }
 
-@riverpod
+// Navigation can set the destination before the task tab mounts.
+@Riverpod(keepAlive: true)
 class TaskViewMode extends _$TaskViewMode {
   @override
   bool build() => false;

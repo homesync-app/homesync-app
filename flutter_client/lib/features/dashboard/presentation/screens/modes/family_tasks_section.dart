@@ -125,6 +125,12 @@ class _FamilyTasksSectionState extends ConsumerState<FamilyTasksSection> {
                     currentMember: widget.currentMember,
                   );
                   if (index >= 0) {
+                    final view = ref.read(taskViewModeProvider.notifier);
+                    if (widget.isChild) {
+                      view.setList();
+                    } else {
+                      view.setCalendar();
+                    }
                     ref.read(bottomNavIndexProvider.notifier).setIndex(index);
                   }
                 },

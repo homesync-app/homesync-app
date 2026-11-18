@@ -113,6 +113,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
     final t = AppLocalizations.of(context);
     return AppSegmentedTabs(
       controller: _tabController,
+      flat:
+          ref.watch(householdCapabilitiesProvider).type == HouseholdType.couple,
       labels: [
         t.expensesTabMovements,
         t.expensesTabRecurring,

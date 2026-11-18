@@ -5338,5 +5338,6 @@
   "calendarNextWeek": "Next week",
   "couplePersonalBalance": "Your balance with {name}",
   "savingsViewContributions": "View contributions",
-  "expensesFormScanTicket": "Scan receipt"
+  "expensesFormScanTicket": "Scan receipt",
+  "shoppingAlreadyListed": "{name} is already on the list."
 }

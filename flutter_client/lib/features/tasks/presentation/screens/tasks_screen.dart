@@ -113,15 +113,12 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
   void initState() {
     super.initState();
     timeago.setLocaleMessages('es', EsMessages());
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+        length: 2,
+        vsync: this,
+        initialIndex: ref.read(taskViewModeProvider) ? 1 : 0);
     _completionConfettiController =
         ConfettiController(duration: const Duration(milliseconds: 1100));
-
-    // Sync tab controller with provider
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final isCalendar = ref.read(taskViewModeProvider);
-      if (isCalendar) _tabController.index = 1;
-    });
 
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {

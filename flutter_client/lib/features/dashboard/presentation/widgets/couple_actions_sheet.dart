@@ -32,6 +32,7 @@ Future<void> showCouplePlansSheet(
       final t = AppLocalizations.of(sheetContext);
       return AppSheetShell(
         title: t.couplePlansTitle,
+        showCloseButton: true,
         child: SingleChildScrollView(
           child: CouplePlansSection(
             householdId: householdId,

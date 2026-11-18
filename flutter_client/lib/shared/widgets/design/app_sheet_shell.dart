@@ -5,6 +5,7 @@ import 'package:homesync_client/core/theme/app_theme_extension.dart';
 class AppSheetShell extends StatelessWidget {
   final String? title;
   final String? subtitle;
+  final bool showCloseButton;
   final Widget child;
   final List<Widget> actions;
   final EdgeInsetsGeometry padding;
@@ -14,6 +15,7 @@ class AppSheetShell extends StatelessWidget {
     required this.child,
     this.title,
     this.subtitle,
+    this.showCloseButton = false,
     this.actions = const [],
     this.padding = const EdgeInsets.fromLTRB(20, 12, 20, 24),
   });
@@ -48,12 +50,13 @@ class AppSheetShell extends StatelessWidget {
               ),
               if (title != null) ...[
                 const SizedBox(height: 22),
-                Text(
-                  title!,
-                  style: AppTypography.sectionTitle.copyWith(
-                    color: theme.textPrimary,
-                  ),
-                ),
+                Row(children: [
+                  Expanded(
+                      child: Text(title!,
+                          style: AppTypography.sectionTitle
+                              .copyWith(color: theme.textPrimary))),
+                  if (showCloseButton) const CloseButton(),
+                ]),
               ],
               if (subtitle != null) ...[
                 const SizedBox(height: 6),

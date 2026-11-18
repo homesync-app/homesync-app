@@ -259,7 +259,14 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
       return i.name.toLowerCase() == val.toLowerCase() ||
           (effectiveNameKey != null && i.nameKey == effectiveNameKey);
     }).firstOrNull;
-    if (existing != null) return; // Already there
+    if (existing != null) {
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(
+          content:
+              Text(AppLocalizations.of(context).shoppingAlreadyListed(val))));
+      return;
+    }
 
     // Find if already exists in done (bring it back)
     final doneMatch = done.where((i) {
@@ -576,64 +583,70 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
               if (suggestions.isEmpty) return const SizedBox();
               return ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxSuggestionsHeight),
-                child: Container(
-                  margin: const EdgeInsets.all(AppSpacing.xs),
-                  decoration: BoxDecoration(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xs),
+                  child: Material(
                     color: context.theme.surface,
+                    elevation: 3,
                     borderRadius: BorderRadius.circular(AppRadii.md),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.15),
-                        blurRadius: 10,
+                    clipBehavior: Clip.antiAlias,
+                    child: Scrollbar(
+                      thumbVisibility: suggestions.length > 4,
+                      child: ListView.builder(
+                        padding: EdgeInsets.zero,
+                        shrinkWrap: true,
+                        physics: suggestions.length > 4
+                            ? const BouncingScrollPhysics()
+                            : const NeverScrollableScrollPhysics(),
+                        itemCount: suggestions.length,
+                        itemBuilder: (context, index) {
+                          final s = suggestions[index];
+                          final nameKey = s['nameKey'];
+                          final alreadyListed = pending.any((item) =>
+                              (nameKey != null &&
+                                  nameKey.isNotEmpty &&
+                                  item.nameKey == nameKey) ||
+                              item.name.toLowerCase() ==
+                                  s['name']!.toLowerCase());
+                          return ListTile(
+                            leading: ShoppingIcon(
+                              productKey: nameKey == null || nameKey.isEmpty
+                                  ? null
+                                  : nameKey,
+                              categoryId: s['category'],
+                              fallbackEmoji: s['emoji'],
+                              allowProductAsset: true,
+                              size: 34,
+                            ),
+                            title: Text(
+                              s['name']!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  TextStyle(color: context.theme.textPrimary),
+                            ),
+                            trailing: Icon(
+                              alreadyListed
+                                  ? Icons.check_rounded
+                                  : Icons.add_circle_outline,
+                              color: alreadyListed
+                                  ? context.theme.textSecondary
+                                  : context.theme.primary,
+                            ),
+                            onTap: () => _handleSelection(
+                              s['name']!,
+                              pending,
+                              done,
+                              emoji: s['emoji'],
+                              category: s['category'],
+                              nameKey: nameKey == null || nameKey.isEmpty
+                                  ? null
+                                  : nameKey,
+                              keepKeyboardReady: true,
+                            ),
+                          );
+                        },
                       ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Scrollbar(
-                    thumbVisibility: suggestions.length > 4,
-                    child: ListView.builder(
-                      padding: EdgeInsets.zero,
-                      shrinkWrap: true,
-                      physics: suggestions.length > 4
-                          ? const BouncingScrollPhysics()
-                          : const NeverScrollableScrollPhysics(),
-                      itemCount: suggestions.length,
-                      itemBuilder: (context, index) {
-                        final s = suggestions[index];
-                        final nameKey = s['nameKey'];
-                        return ListTile(
-                          leading: ShoppingIcon(
-                            productKey: nameKey == null || nameKey.isEmpty
-                                ? null
-                                : nameKey,
-                            categoryId: s['category'],
-                            fallbackEmoji: s['emoji'],
-                            allowProductAsset: true,
-                            size: 34,
-                          ),
-                          title: Text(
-                            s['name']!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: context.theme.textPrimary),
-                          ),
-                          trailing: const Icon(
-                            Icons.add_circle_outline,
-                            color: AppColors.accentGreen,
-                          ),
-                          onTap: () => _handleSelection(
-                            s['name']!,
-                            pending,
-                            done,
-                            emoji: s['emoji'],
-                            category: s['category'],
-                            nameKey: nameKey == null || nameKey.isEmpty
-                                ? null
-                                : nameKey,
-                            keepKeyboardReady: true,
-                          ),
-                        );
-                      },
                     ),
                   ),
                 ),
@@ -697,14 +710,17 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  FilledButton.tonal(
-                    onPressed: () => _inputController.text.trim().isEmpty
-                        ? _inputFocus.requestFocus()
-                        : _handleSelection(_inputController.text, pending, done,
-                            keepKeyboardReady: true),
-                    child: _showAddSuccess
-                        ? const Icon(Icons.check_rounded)
-                        : Text(t.shoppingAddAction),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _inputController,
+                    builder: (context, value, _) => FilledButton.tonal(
+                      onPressed: value.text.trim().isEmpty
+                          ? null
+                          : () => _handleSelection(value.text, pending, done,
+                              keepKeyboardReady: true),
+                      child: _showAddSuccess
+                          ? const Icon(Icons.check_rounded)
+                          : Text(t.shoppingAddAction),
+                    ),
                   ),
                 ],
               ),

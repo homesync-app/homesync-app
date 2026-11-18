@@ -239,7 +239,7 @@ final class TaskViewModeProvider extends $NotifierProvider<TaskViewMode, bool> {
           argument: null,
           retry: null,
           name: r'taskViewModeProvider',
-          isAutoDispose: true,
+          isAutoDispose: false,
           dependencies: null,
           $allTransitiveDependencies: null,
         );
@@ -260,7 +260,7 @@ final class TaskViewModeProvider extends $NotifierProvider<TaskViewMode, bool> {
   }
 }
 
-String _$taskViewModeHash() => r'e92eb7fd1c438418bbdb57ee7de030dfbb8e627a';
+String _$taskViewModeHash() => r'1d48e2fd45f03dc205726a3151da88501e41f6aa';
 
 abstract class _$TaskViewMode extends $Notifier<bool> {
   bool build();
@@ -298,7 +298,7 @@ final class TasksProvider
   Tasks create() => Tasks();
 }
 
-String _$tasksHash() => r'e9577fbef4a8aa5dc9d98faaf81cb9db3b1a0bf0';
+String _$tasksHash() => r'45511e6526b135d469f71c22dcbbd373acf7fef7';
 
 abstract class _$Tasks extends $AsyncNotifier<List<TaskModel>> {
   FutureOr<List<TaskModel>> build();

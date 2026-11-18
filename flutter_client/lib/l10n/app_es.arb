@@ -6546,5 +6546,14 @@
   "expensesFormScanTicket": "Escanear ticket",
   "@expensesFormScanTicket": {
     "description": "Abre el escáner de comprobantes al cargar un gasto."
+  },
+  "shoppingAlreadyListed": "{name} ya está en la lista.",
+  "@shoppingAlreadyListed": {
+    "description": "Aviso al intentar agregar un producto que ya está pendiente.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

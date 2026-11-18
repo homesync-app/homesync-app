@@ -178,7 +178,10 @@ class _HomeSoloViewState extends ConsumerState<HomeSoloView>
             ],
             const Spacer(),
             TextButton(
-              onPressed: () => _goToTab(MainTab.tasks),
+              onPressed: () {
+                ref.read(taskViewModeProvider.notifier).setCalendar();
+                _goToTab(MainTab.tasks);
+              },
               child: Text(
                 t.homeViewWeekButton,
                 style: AppTypography.bodyStrong.copyWith(

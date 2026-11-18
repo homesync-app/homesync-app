@@ -95,7 +95,7 @@ class RecurrentesTab extends ConsumerWidget {
                           Text(
                             t.expensesRecurringEmptyTitle,
                             style: AppTypography.sectionTitle.copyWith(
-                              color: AppColors.textPrimary,
+                              color: context.theme.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -107,7 +107,7 @@ class RecurrentesTab extends ConsumerWidget {
                               t.expensesRecurringEmptySubtitle,
                               textAlign: TextAlign.center,
                               style: AppTypography.body.copyWith(
-                                color: AppColors.textSecondary,
+                                color: context.theme.textSecondary,
                               ),
                             ),
                           ),
@@ -224,7 +224,7 @@ class RecurrentesTab extends ConsumerWidget {
             Text(
               label,
               style: AppTypography.eyebrow.copyWith(
-                color: color.withValues(alpha: 0.85),
+                color: context.theme.textSecondary,
               ),
             ),
           ],
@@ -313,7 +313,7 @@ class RecurrentesTab extends ConsumerWidget {
                         transactionType: template.type,
                       ),
                       style: AppTypography.cardTitle.copyWith(
-                        color: AppColors.textPrimary,
+                        color: context.theme.textPrimary,
                       ),
                     ),
                     if (owner?.isNotEmpty == true)
@@ -326,7 +326,7 @@ class RecurrentesTab extends ConsumerWidget {
                           .expensesRecurrentesDayOfMonth(template.dayOfMonth),
                       style: AppTypography.caption.copyWith(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: context.theme.textSecondary,
                       ),
                     ),
                   ],
@@ -340,9 +340,7 @@ class RecurrentesTab extends ConsumerWidget {
                     style: AppTypography.cardTitle.copyWith(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: template.isIncome
-                          ? AppColors.success
-                          : AppColors.textPrimary,
+                      color: theme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -361,7 +359,7 @@ class RecurrentesTab extends ConsumerWidget {
                         style: AppTypography.caption.copyWith(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.sage,
+                          color: theme.textSecondary,
                         ),
                       ),
                     ),
@@ -412,7 +410,7 @@ class RecurrentesTab extends ConsumerWidget {
               textAlign: TextAlign.center,
               style: AppTypography.heroAmount.copyWith(
                 fontSize: 24,
-                color: AppColors.textPrimary,
+                color: context.theme.textPrimary,
               ),
             ),
             const SizedBox(height: 10),
@@ -422,7 +420,7 @@ class RecurrentesTab extends ConsumerWidget {
               style: AppTypography.body.copyWith(
                 fontSize: 14.5,
                 height: 1.4,
-                color: AppColors.textSecondary,
+                color: context.theme.textSecondary,
               ),
             ),
             const SizedBox(height: 24),

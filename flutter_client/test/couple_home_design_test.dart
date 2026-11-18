@@ -465,6 +465,7 @@ void main() {
       }
       await tester.ensureVisible(find.text(t.homeViewWeekButton));
       await tester.tap(find.text(t.homeViewWeekButton));
+      expect(container.read(taskViewModeProvider), isTrue);
       expect(
         container.read(bottomNavIndexProvider),
         indexForMainTab(

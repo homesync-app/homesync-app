@@ -8806,4 +8806,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expensesFormScanTicket => 'Escanear ticket';
+
+  @override
+  String shoppingAlreadyListed(String name) {
+    return '$name ya está en la lista.';
+  }
 }

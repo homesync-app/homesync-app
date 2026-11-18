@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:homesync_client/shared/widgets/semantic_tap.dart';
 import 'package:homesync_client/core/providers/currency_provider.dart';
 import 'package:homesync_client/core/theme/app_colors.dart';
 import 'package:homesync_client/core/theme/app_design_tokens.dart';
@@ -34,44 +35,24 @@ class ExpenseFormHeader extends StatelessWidget {
             : t.expensesFormHeaderNewExpense);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                tooltip: t.commonClose,
-                icon: const Icon(
-                  Icons.close_rounded,
-                  color: AppColors.textPrimary,
-                ),
-                onPressed: onClose,
-              ),
-              if (isEditing)
-                IconButton(
-                  tooltip: t.commonDelete,
-                  icon: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: AppColors.accentRed,
-                  ),
-                  onPressed: onDelete,
-                )
-              else
-                const SizedBox(width: 48),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: AppTypography.heroAmount.copyWith(
-              fontSize: 24,
-              color: theme.textPrimary,
-            ),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+      child: Row(children: [
+        Expanded(
+            child: Text(title,
+                style: AppTypography.screenTitle
+                    .copyWith(color: theme.textPrimary))),
+        if (isEditing)
+          IconButton(
+              tooltip: t.commonDelete,
+              onPressed: onDelete,
+              icon: const Icon(Icons.delete_outline_rounded,
+                  color: AppColors.accentRed)),
+        IconButton(
+            tooltip: t.commonClose,
+            onPressed: onClose,
+            icon: Icon(Icons.close_rounded, color: theme.textPrimary)),
+      ]),
     );
   }
 }
@@ -94,7 +75,7 @@ class ExpenseSectionIntro extends StatelessWidget {
         Text(
           eyebrow.toUpperCase(),
           style: AppTypography.eyebrow.copyWith(
-            color: AppColors.textSecondary,
+            color: context.theme.textSecondary,
           ),
         ),
         const SizedBox(height: 6),
@@ -103,7 +84,7 @@ class ExpenseSectionIntro extends StatelessWidget {
           style: AppTypography.cardTitle.copyWith(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: context.theme.textPrimary,
           ),
         ),
       ],
@@ -111,39 +92,64 @@ class ExpenseSectionIntro extends StatelessWidget {
   }
 }
 
-class ExpenseTypeOption extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const ExpenseTypeOption({
+class ExpenseTypeSelector extends StatelessWidget {
+  const ExpenseTypeSelector({
     super.key,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
+    required this.isIncome,
+    required this.onExpense,
+    required this.onIncome,
   });
+
+  final bool isIncome;
+  final VoidCallback onExpense;
+  final VoidCallback onIncome;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        height: 52,
-        child: Center(
-          child: AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 200),
-            style: TextStyle(
-              color: isSelected ? Colors.white : theme.textSecondary,
-              fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
-              fontSize: 16,
-              letterSpacing: isSelected ? -0.2 : 0,
+    final t = AppLocalizations.of(context);
+    Widget option(
+        String label, bool selected, VoidCallback onTap, Color accent) {
+      return Expanded(
+        child: SemanticTap(
+          selected: selected,
+          inMutuallyExclusiveGroup: true,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: AppMotion.fast,
+            alignment: Alignment.center,
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            decoration: BoxDecoration(
+              color: selected
+                  ? accent.withValues(alpha: 0.12)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadii.lg),
+              border: Border.all(
+                  color: selected
+                      ? accent.withValues(alpha: 0.24)
+                      : Colors.transparent),
             ),
-            child: Text(label),
+            child: Text(label,
+                textAlign: TextAlign.center,
+                style: AppTypography.bodyStrong.copyWith(
+                  color: selected ? theme.textPrimary : theme.textSecondary,
+                )),
           ),
         ),
-      ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.xxs),
+      decoration: BoxDecoration(
+          color: theme.surface,
+          border: Border.all(color: theme.border),
+          borderRadius: BorderRadius.circular(AppRadii.xl)),
+      child: Row(children: [
+        option(t.expensesFormTypeExpense, !isIncome, onExpense, theme.primary),
+        option(t.expensesFormTypeIncome, isIncome, onIncome, AppColors.success),
+      ]),
     );
   }
 }

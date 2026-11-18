@@ -1,3 +1,4 @@
+import 'expense_form_components.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homesync_client/core/providers/core_providers.dart';
@@ -457,7 +458,7 @@ class _RecurringExpenseFormSheetState
                             : t.recurringExpenseHeaderNewSubscription),
                     style: AppTypography.heroAmount.copyWith(
                       fontSize: 28,
-                      color: AppColors.textPrimary,
+                      color: context.theme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -471,7 +472,7 @@ class _RecurringExpenseFormSheetState
                       fontSize: 14.5,
                       fontWeight: FontWeight.w600,
                       height: 1.45,
-                      color: AppColors.textSecondary,
+                      color: context.theme.textSecondary,
                     ),
                   ),
                 ],
@@ -480,10 +481,10 @@ class _RecurringExpenseFormSheetState
             const SizedBox(width: 12),
             IconButton(
               tooltip: t.commonClose,
-              icon: const Icon(
+              icon: Icon(
                 Icons.close_rounded,
-                color: AppColors.textMuted,
-                size: 36,
+                color: context.theme.textSecondary,
+                size: 24,
               ),
               onPressed: () => Navigator.pop(context),
             ),
@@ -517,77 +518,22 @@ class _RecurringExpenseFormSheetState
     );
   }
 
-  Widget _buildTypeToggle() {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.divider.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(AppRadii.md),
-      ),
-      padding: const EdgeInsets.all(AppSpacing.xxs),
-      child: Row(
-        children: [
-          _buildTypeOption(
-            'expense',
-            Icons.trending_down_rounded,
-            AppLocalizations.of(context).expensesFormTypeExpense,
-          ),
-          _buildTypeOption(
-            'income',
-            Icons.trending_up_rounded,
-            AppLocalizations.of(context).expensesFormTypeIncome,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildTypeToggle() => ExpenseTypeSelector(
+        isIncome: _type == 'income',
+        onExpense: () => _selectType('expense'),
+        onIncome: () => _selectType('income'),
+      );
 
-  Widget _buildTypeOption(String type, IconData icon, String label) {
-    final isSelected = _type == type;
-    final color = type == 'income' ? AppColors.success : AppColors.primary;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() {
-          _type = type;
-          // Resetear categoría al cambiar tipo si la actual no existe en la nueva lista
-          final available =
-              type == 'income' ? _incomeCategories : _expenseCategories;
-          if (!available.any((c) => c['id'] == _category)) {
-            _category = available.first['id'] as String;
-          }
-        }),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color:
-                isSelected ? color.withValues(alpha: 0.12) : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadii.sm),
-            border: isSelected
-                ? Border.all(color: color.withValues(alpha: 0.35))
-                : null,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: isSelected ? color : AppColors.textMuted,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color: isSelected ? color : AppColors.textMuted,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  void _selectType(String type) {
+    if (_type == type) return;
+    setState(() {
+      _type = type;
+      final available =
+          type == 'income' ? _incomeCategories : _expenseCategories;
+      if (!available.any((c) => c['id'] == _category)) {
+        _category = available.first['id'] as String;
+      }
+    });
   }
 
   Widget _buildSectionIntro({
@@ -610,7 +556,7 @@ class _RecurringExpenseFormSheetState
           style: AppTypography.cardTitle.copyWith(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: context.theme.textPrimary,
           ),
         ),
         const SizedBox(height: 4),
@@ -619,7 +565,7 @@ class _RecurringExpenseFormSheetState
           style: AppTypography.body.copyWith(
             fontSize: 14.5,
             height: 1.45,
-            color: AppColors.textSecondary,
+            color: context.theme.textSecondary,
           ),
         ),
       ],
@@ -714,7 +660,7 @@ class _RecurringExpenseFormSheetState
           style: AppTypography.caption.copyWith(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.textSecondary,
+            color: context.theme.textSecondary,
           ),
         ),
         const SizedBox(height: 12),
@@ -753,8 +699,9 @@ class _RecurringExpenseFormSheetState
                     child: Text(
                       day.toString(),
                       style: TextStyle(
-                        color:
-                            isSelected ? Colors.white : AppColors.textPrimary,
+                        color: isSelected
+                            ? Colors.white
+                            : context.theme.textPrimary,
                         fontWeight:
                             isSelected ? FontWeight.w900 : FontWeight.w500,
                       ),
@@ -779,7 +726,7 @@ class _RecurringExpenseFormSheetState
           style: AppTypography.caption.copyWith(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.textSecondary,
+            color: context.theme.textSecondary,
           ),
         ),
         const SizedBox(height: 12),
@@ -827,7 +774,7 @@ class _RecurringExpenseFormSheetState
                     : categoryColor.withValues(alpha: 0.22),
               ),
               labelStyle: TextStyle(
-                color: isSelected ? categoryColor : AppColors.textSecondary,
+                color: isSelected ? categoryColor : context.theme.textSecondary,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
               ),
             );
@@ -847,7 +794,7 @@ class _RecurringExpenseFormSheetState
           style: AppTypography.caption.copyWith(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.textSecondary,
+            color: context.theme.textSecondary,
           ),
         ),
         const SizedBox(height: 12),
@@ -902,14 +849,17 @@ class _RecurringExpenseFormSheetState
               Icon(
                 icon,
                 size: 16,
-                color: isSelected ? AppColors.primary : AppColors.textMuted,
+                color: isSelected
+                    ? AppColors.primary
+                    : context.theme.textSecondary,
               ),
               const SizedBox(width: 8),
               Text(
                 label,
                 style: TextStyle(
-                  color:
-                      isSelected ? AppColors.primary : AppColors.textSecondary,
+                  color: isSelected
+                      ? AppColors.primary
+                      : context.theme.textSecondary,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
                 ),
               ),
@@ -929,7 +879,7 @@ class _RecurringExpenseFormSheetState
           style: AppTypography.caption.copyWith(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.textSecondary,
+            color: context.theme.textSecondary,
           ),
         ),
         const SizedBox(height: 12),
@@ -975,54 +925,13 @@ class _RecurringExpenseFormSheetState
   }
 
   Widget _buildSaveButton() {
-    final isIncome = _type == 'income';
-    final accentColor = isIncome ? AppColors.success : AppColors.primary;
-    final t = AppLocalizations.of(context);
-    final label = isIncome
-        ? t.recurringExpenseSaveIncome
-        : t.recurringExpenseSaveSubscription;
-
-    return SizedBox(
-      height: 60,
-      child: ElevatedButton(
-        onPressed: _isLoading ? null : _save,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: accentColor,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.xl),
-          ),
-          elevation: 0,
-          shadowColor: Colors.transparent,
-        ),
-        child: _isLoading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2.6,
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.check_rounded, size: 22),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      label,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.cardTitle.copyWith(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-      ),
+    return FilledButton.icon(
+      onPressed: _isLoading ? null : _save,
+      icon: _isLoading
+          ? const SizedBox.square(
+              dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+          : const Icon(Icons.check_rounded, size: 20),
+      label: Text(AppLocalizations.of(context).commonSave),
     );
   }
 
@@ -1047,7 +956,7 @@ class _RecurringExpenseFormSheetState
           TextButton(
             onPressed: _isLoading ? null : () => Navigator.pop(context),
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.textMuted,
+              foregroundColor: context.theme.textSecondary,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
             ),
             child: Text(
