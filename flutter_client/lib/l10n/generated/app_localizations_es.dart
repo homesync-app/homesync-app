@@ -3303,13 +3303,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expensesDateTomorrow => 'MAÑANA';
 
   @override
-  String get expensesSummaryMainBalance => 'Tu balance actual';
+  String get expensesSummaryMainBalance => 'TU BALANCE ACTUAL';
 
   @override
-  String get expensesSummaryMainProjected => 'Total previsto del mes';
+  String get expensesSummaryMainProjected => 'TOTAL PREVISTO DEL MES';
 
   @override
-  String get expensesSummaryMainExpenses => 'Gastos del mes';
+  String get expensesSummaryMainExpenses => 'GASTOS DEL MES';
 
   @override
   String get expensesStatTileEstimatedIncome => 'Ingreso estimado';

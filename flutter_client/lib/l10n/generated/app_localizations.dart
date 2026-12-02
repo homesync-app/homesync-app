@@ -5136,19 +5136,19 @@ abstract class AppLocalizations {
   /// No description provided for @expensesSummaryMainBalance.
   ///
   /// In es, this message translates to:
-  /// **'Tu balance actual'**
+  /// **'TU BALANCE ACTUAL'**
   String get expensesSummaryMainBalance;
 
   /// No description provided for @expensesSummaryMainProjected.
   ///
   /// In es, this message translates to:
-  /// **'Total previsto del mes'**
+  /// **'TOTAL PREVISTO DEL MES'**
   String get expensesSummaryMainProjected;
 
   /// No description provided for @expensesSummaryMainExpenses.
   ///
   /// In es, this message translates to:
-  /// **'Gastos del mes'**
+  /// **'GASTOS DEL MES'**
   String get expensesSummaryMainExpenses;
 
   /// No description provided for @expensesStatTileEstimatedIncome.
