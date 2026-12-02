@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'package:homesync_client/shared/widgets/design/app_card.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -113,8 +112,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
     final t = AppLocalizations.of(context);
     return AppSegmentedTabs(
       controller: _tabController,
-      flat:
-          ref.watch(householdCapabilitiesProvider).type == HouseholdType.couple,
       labels: [
         t.expensesTabMovements,
         t.expensesTabRecurring,
@@ -818,7 +815,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
     // cream gradient washed the whole screen into one tone. The white card
     // lets the colored stat tiles, the month pill and the amount carry the
     // contrast.
-    final monthlyCard = Container(
+    return Container(
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -1038,7 +1035,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
                   ],
                 ),
               ),
-              if (hasIncome || showDebtChip)
+              if (hasIncome || showDebtChip || showCoupleDebtFooter)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
@@ -1056,6 +1053,23 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (showCoupleDebtFooter)
+                        _buildCoupleDebtFooterRow(
+                          partnerId: partnerMember.userId,
+                          partnerFullName: partnerMember.displayName,
+                          partnerAvatarUrl: partnerMember.avatarUrl,
+                          balance: myDebtBalance,
+                        ),
+                      if (showCoupleDebtFooter && hasIncome)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.sm,
+                          ),
+                          child: Divider(
+                            height: 1,
+                            color: theme.border.withValues(alpha: 0.55),
+                          ),
+                        ),
                       if (hasIncome || showDebtChip)
                         Row(
                           children: _withFooterDividers(theme, [
@@ -1098,28 +1112,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
           ),
         ],
       ),
-    );
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      monthlyCard,
-      if (showCoupleDebtFooter) ...[
-        const SizedBox(height: AppSpacing.sm),
-        AppCard(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(
-              t.couplePersonalBalance(
-                  partnerMember.displayName.split(' ').first),
-              style:
-                  AppTypography.bodyStrong.copyWith(color: theme.textPrimary)),
-          const SizedBox(height: AppSpacing.xs),
-          _buildCoupleDebtFooterRow(
-              partnerId: partnerMember.userId,
-              partnerFullName: partnerMember.displayName,
-              partnerAvatarUrl: partnerMember.avatarUrl,
-              balance: myDebtBalance),
-        ])),
-      ],
-    ]).animateEntrance(delay: 100);
+    ).animateEntrance(delay: 100);
   }
 
   Widget _buildCoupleDebtFooterRow({

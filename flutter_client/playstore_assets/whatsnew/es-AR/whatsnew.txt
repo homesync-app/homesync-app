@@ -1,5 +1,7 @@
-Inicio y Tareas en pareja renovados con ilustraciones en acuarela y escenas de sus avatares juntos.
+Inicio y Tareas en pareja estrenan ilustraciones en acuarela, con acceso directo al calendario semanal.
 
-Nuevo botón central (+) para cargar gastos, crear tareas, dejar una notita o abrir sus planes y álbum de sellos desde cualquier pantalla.
+El botón central (+) reúne gastos, tareas, notas y planes. También podés unirte al hogar pegando la invitación completa.
 
-Sumarse al hogar es más fácil: el código queda siempre a mano en Inicio y podés pegar el mensaje entero de WhatsApp para entrar en un toque.
+En Compras, el modo supermercado muestra cantidades y te deja marcar o desmarcar productos con un toque.
+
+Casa compartida se actualiza mientras la tenés abierta. Finanzas suma un acceso más claro al resumen del mes anterior y formularios de recurrentes más simples.

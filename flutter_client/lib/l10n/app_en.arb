@@ -2736,7 +2736,7 @@
   "@expensesFormTitleHintIncome": {
     "description": "Hint text in the title field when creating an income entry."
   },
-  "expensesFormTitleHintExpense": "Description (optional)",
+  "expensesFormTitleHintExpense": "What did you buy? (Optional)",
   "@expensesFormTitleHintExpense": {
     "description": "Hint text in the title field when creating an expense entry."
   },
@@ -3090,7 +3090,7 @@
   },
   "membersInviteTitle": "Invite member",
   "membersInviteSubtitle": "Add another person to the household with an invitation code.",
-  "shoppingSearchHint": "Add a product…",
+  "shoppingSearchHint": "I need...",
   "shoppingSupermarketMode": "Grocery mode",
   "shoppingSupermarketEmpty": "Nothing left to buy",
   "shoppingSupermarketBought": "Bought on this trip",

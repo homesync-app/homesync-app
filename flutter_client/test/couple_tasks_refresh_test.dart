@@ -243,11 +243,11 @@ void main() {
       final context = tester.element(find.byType(TasksScreen));
       final t = AppLocalizations.of(context);
       expect(
-        find.textContaining(t.coupleWeekDuoTitle),
+        find.text(t.coupleWeekDuoTitle),
         waiting ? findsNothing : findsOneWidget,
       );
       expect(
-        find.textContaining(t.coupleTasksCompletedCount(3)),
+        find.text(t.coupleTasksCompletedCount(3)),
         waiting ? findsNothing : findsOneWidget,
       );
       expect(find.byIcon(Icons.add_rounded), findsNothing);
@@ -285,7 +285,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       await capture(tester, shot, 'calendar_$scenario');
-      expect(find.textContaining(t.calendarNoTasksScheduled), findsWidgets);
+      expect(find.text(t.calendarNoTasksScheduled), findsWidgets);
       expect(tester.takeException(), isNull);
       container.read(taskViewModeProvider.notifier).setList();
       await tester.pump(const Duration(seconds: 1));

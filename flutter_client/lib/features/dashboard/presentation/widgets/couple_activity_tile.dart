@@ -159,7 +159,7 @@ class CoupleActivityTile extends ConsumerWidget {
                               style: AppTypography.caption.copyWith(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
-                                color: theme.textPrimary,
+                                color: actorColor,
                               ),
                             ),
                           ),

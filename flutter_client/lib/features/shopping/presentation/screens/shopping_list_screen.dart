@@ -28,8 +28,7 @@ import 'supermarket_screen.dart';
 // -----------------------------------------------------------------------------
 
 class ShoppingListScreen extends ConsumerStatefulWidget {
-  final FocusNode? inputFocus;
-  const ShoppingListScreen({super.key, this.inputFocus});
+  const ShoppingListScreen({super.key});
 
   @override
   ConsumerState<ShoppingListScreen> createState() => _ShoppingListScreenState();
@@ -38,8 +37,7 @@ class ShoppingListScreen extends ConsumerStatefulWidget {
 class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
   final _scrollController = ScrollController();
   final _inputController = TextEditingController();
-  final FocusNode _fallbackFocus = FocusNode();
-  FocusNode get _inputFocus => widget.inputFocus ?? _fallbackFocus;
+  final FocusNode _inputFocus = FocusNode();
 
   // 'recent' empieza expandida para que los artículos recién comprados sean visibles
   // inmediatamente (ej: después de vincular con un ticket escaneado).
@@ -65,7 +63,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
     _suggestionsVal.dispose();
     _scrollController.dispose();
     _inputController.dispose();
-    _fallbackFocus.dispose();
+    _inputFocus.dispose();
     super.dispose();
   }
 
@@ -241,9 +239,9 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
     bool keepKeyboardReady = false,
     bool preserveCatalogScroll = false,
   }) async {
-    AppHaptics.tap();
     final val = name.trim();
     if (val.isEmpty) return;
+    AppHaptics.tap();
 
     // Keep the keyboard open only for search-driven additions. Catalog taps
     // should not open and immediately close the IME.
@@ -683,8 +681,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                       onEditingComplete: () {},
                       decoration: InputDecoration(
                         hintText: t.shoppingSearchHint,
-                        hintStyle:
-                            TextStyle(color: context.theme.textSecondary),
+                        hintStyle: TextStyle(color: context.theme.textMuted),
                         filled: true,
                         fillColor: context.theme.surfaceVariant.withValues(
                           alpha: context.theme.isDarkMode ? 0.72 : 1,
@@ -713,14 +710,77 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                   const SizedBox(width: 12),
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _inputController,
-                    builder: (context, value, _) => FilledButton.tonal(
-                      onPressed: value.text.trim().isEmpty
+                    builder: (context, value, child) => AnimatedPress(
+                      scale: 0.93,
+                      semanticLabel: t.shoppingFocusInput,
+                      onTap: value.text.trim().isEmpty
                           ? null
-                          : () => _handleSelection(value.text, pending, done,
-                              keepKeyboardReady: true),
-                      child: _showAddSuccess
-                          ? const Icon(Icons.check_rounded)
-                          : Text(t.shoppingAddAction),
+                          : () => _handleSelection(
+                                value.text,
+                                pending,
+                                done,
+                                keepKeyboardReady: true,
+                              ),
+                      child: child!,
+                    ),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: _showAddSuccess
+                            ? AppColors.primary
+                            : context.theme.elevatedSurface,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: _showAddSuccess
+                              ? AppColors.primary.withValues(alpha: 0.82)
+                              : AppColors.primary.withValues(alpha: 0.20),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: (_showAddSuccess
+                                    ? AppColors.primary
+                                    : context.theme.shadowBase)
+                                .withValues(
+                              alpha: _showAddSuccess
+                                  ? 0.22
+                                  : (context.theme.isDarkMode ? 0.18 : 0.06),
+                            ),
+                            blurRadius: _showAddSuccess ? 18 : 12,
+                            offset: Offset(0, _showAddSuccess ? 6 : 4),
+                          ),
+                        ],
+                      ),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        switchInCurve: Curves.easeOutBack,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, animation) {
+                          return FadeTransition(
+                            opacity: animation,
+                            child: ScaleTransition(
+                              scale: animation,
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: _showAddSuccess
+                            ? const Icon(
+                                Icons.check_rounded,
+                                key: ValueKey('success'),
+                                color: Colors.white,
+                                size: 26,
+                              )
+                            : const Icon(
+                                Icons.add_rounded,
+                                key: ValueKey('idle'),
+                                color: AppColors.primary,
+                                size: 28,
+                              ),
+                      ),
                     ),
                   ),
                 ],
@@ -787,7 +847,8 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                               child: Align(
                                 alignment: AlignmentDirectional.centerStart,
                                 child: OutlinedButton.icon(
-                                  icon: const Icon(Icons.shopping_cart_outlined),
+                                  icon:
+                                      const Icon(Icons.shopping_cart_outlined),
                                   label: Text(t.shoppingSupermarketMode),
                                   onPressed: () {
                                     _inputFocus.unfocus();

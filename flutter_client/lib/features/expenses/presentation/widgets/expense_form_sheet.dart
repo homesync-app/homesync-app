@@ -901,7 +901,17 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                               ],
                               const SizedBox(height: 28),
                               _buildAmountField(),
-                              const SizedBox(height: AppSpacing.md),
+                              const SizedBox(height: 32),
+                              _buildSectionIntro(
+                                eyebrow: t.expensesFormSectionDetailEyebrow,
+                                title: _isIncome
+                                    ? t.expensesFormSectionDetailTitleIncome
+                                    : t.expensesFormSectionDetailTitleExpense,
+                                subtitle: _isIncome
+                                    ? t.expensesFormSectionDetailSubtitleIncome
+                                    : t.expensesFormSectionDetailSubtitleExpense,
+                              ),
+                              const SizedBox(height: 14),
                               _buildTitleField(),
                               const SizedBox(height: 28),
                               _buildSectionIntro(

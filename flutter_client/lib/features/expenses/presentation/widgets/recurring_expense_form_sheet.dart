@@ -1,4 +1,3 @@
-import 'expense_form_components.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homesync_client/core/providers/core_providers.dart';
@@ -518,22 +517,77 @@ class _RecurringExpenseFormSheetState
     );
   }
 
-  Widget _buildTypeToggle() => ExpenseTypeSelector(
-        isIncome: _type == 'income',
-        onExpense: () => _selectType('expense'),
-        onIncome: () => _selectType('income'),
-      );
+  Widget _buildTypeToggle() {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.divider.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(AppRadii.md),
+      ),
+      padding: const EdgeInsets.all(AppSpacing.xxs),
+      child: Row(
+        children: [
+          _buildTypeOption(
+            'expense',
+            Icons.trending_down_rounded,
+            AppLocalizations.of(context).expensesFormTypeExpense,
+          ),
+          _buildTypeOption(
+            'income',
+            Icons.trending_up_rounded,
+            AppLocalizations.of(context).expensesFormTypeIncome,
+          ),
+        ],
+      ),
+    );
+  }
 
-  void _selectType(String type) {
-    if (_type == type) return;
-    setState(() {
-      _type = type;
-      final available =
-          type == 'income' ? _incomeCategories : _expenseCategories;
-      if (!available.any((c) => c['id'] == _category)) {
-        _category = available.first['id'] as String;
-      }
-    });
+  Widget _buildTypeOption(String type, IconData icon, String label) {
+    final isSelected = _type == type;
+    final color = type == 'income' ? AppColors.success : AppColors.primary;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() {
+          _type = type;
+          // Resetear categoría al cambiar tipo si la actual no existe en la nueva lista
+          final available =
+              type == 'income' ? _incomeCategories : _expenseCategories;
+          if (!available.any((c) => c['id'] == _category)) {
+            _category = available.first['id'] as String;
+          }
+        }),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color:
+                isSelected ? color.withValues(alpha: 0.12) : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadii.sm),
+            border: isSelected
+                ? Border.all(color: color.withValues(alpha: 0.35))
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: isSelected ? color : AppColors.textMuted,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: isSelected ? color : AppColors.textMuted,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildSectionIntro({
@@ -925,13 +979,54 @@ class _RecurringExpenseFormSheetState
   }
 
   Widget _buildSaveButton() {
-    return FilledButton.icon(
-      onPressed: _isLoading ? null : _save,
-      icon: _isLoading
-          ? const SizedBox.square(
-              dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-          : const Icon(Icons.check_rounded, size: 20),
-      label: Text(AppLocalizations.of(context).commonSave),
+    final isIncome = _type == 'income';
+    final accentColor = isIncome ? AppColors.success : AppColors.primary;
+    final t = AppLocalizations.of(context);
+    final label = isIncome
+        ? t.recurringExpenseSaveIncome
+        : t.recurringExpenseSaveSubscription;
+
+    return SizedBox(
+      height: 60,
+      child: ElevatedButton(
+        onPressed: _isLoading ? null : _save,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: accentColor,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.xl),
+          ),
+          elevation: 0,
+          shadowColor: Colors.transparent,
+        ),
+        child: _isLoading
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2.6,
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.check_rounded, size: 22),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.cardTitle.copyWith(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 

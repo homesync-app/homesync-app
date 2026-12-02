@@ -67,7 +67,7 @@ class AppSegmentedTabs extends StatelessWidget {
                         )!;
                         final foreground = Color.lerp(
                           theme.textSecondary,
-                          theme.textPrimary,
+                          AppColors.primary,
                           t,
                         )!;
                         final weight = FontWeight.lerp(

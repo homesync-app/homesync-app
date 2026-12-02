@@ -1,5 +1,7 @@
-A refreshed Couple Home and Tasks view with watercolor illustrations and shared scenes for your avatars.
+Couple Home and Tasks get new watercolor illustrations, with a shortcut to the weekly calendar.
 
-New central (+) button to add expenses, create tasks, leave a love note, or open your couple plans and stamp album from anywhere.
+The central (+) button brings expenses, tasks, notes, and plans together. You can also join a household by pasting the full invite.
 
-Joining a household is easier: your invite code stays visible on Home, and you can paste the full WhatsApp message to join in one tap.
+Grocery mode shows quantities and lets you check or uncheck items with one tap.
+
+Shared Household refreshes while it’s open. Finances makes last month’s summary easier to find and simplifies recurring entries.

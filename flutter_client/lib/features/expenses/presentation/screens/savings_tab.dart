@@ -396,18 +396,20 @@ class SavingsTab extends ConsumerWidget {
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
                       height: 1,
-                      color: theme.textPrimary,
+                      color: goalColor,
                     ),
                   ),
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
+            // M3 Expressive: el ahorro vivo ondula; la barra se aplana sola al
+            // llegar a la meta (rampa interna del indicador). El valor crece
+            // con tween al entrar y al aportar, sincronizado con el count-up.
             TweenAnimationBuilder<double>(
               tween: Tween<double>(begin: 0, end: progress),
               duration: const Duration(milliseconds: 700),
               curve: Curves.easeOutCubic,
-              builder: (context, value, _) => LinearProgressIndicator(
-                borderRadius: BorderRadius.circular(AppRadii.pill),
+              builder: (context, value, _) => AppWavyProgress(
                 value: value,
                 color: goalColor,
               ),

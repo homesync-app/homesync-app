@@ -224,7 +224,7 @@ class RecurrentesTab extends ConsumerWidget {
             Text(
               label,
               style: AppTypography.eyebrow.copyWith(
-                color: context.theme.textSecondary,
+                color: color.withValues(alpha: 0.85),
               ),
             ),
           ],
@@ -316,14 +316,17 @@ class RecurrentesTab extends ConsumerWidget {
                         color: context.theme.textPrimary,
                       ),
                     ),
-                    if (owner?.isNotEmpty == true)
-                      Text(owner!,
-                          style: AppTypography.bodyStrong
-                              .copyWith(color: theme.textPrimary)),
                     const SizedBox(height: 2),
                     Text(
-                      AppLocalizations.of(context)
-                          .expensesRecurrentesDayOfMonth(template.dayOfMonth),
+                      () {
+                        final dayLabel = AppLocalizations.of(context)
+                            .expensesRecurrentesDayOfMonth(template.dayOfMonth);
+                        final ownerFirst =
+                            owner?.trim().split(RegExp(r'\s+')).firstOrNull;
+                        return (ownerFirst?.isNotEmpty == true)
+                            ? '$dayLabel · $ownerFirst'
+                            : dayLabel;
+                      }(),
                       style: AppTypography.caption.copyWith(
                         fontSize: 13,
                         color: context.theme.textSecondary,
@@ -340,7 +343,9 @@ class RecurrentesTab extends ConsumerWidget {
                     style: AppTypography.cardTitle.copyWith(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: theme.textPrimary,
+                      color: template.isIncome
+                          ? AppColors.success
+                          : theme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -359,7 +364,7 @@ class RecurrentesTab extends ConsumerWidget {
                         style: AppTypography.caption.copyWith(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: theme.textSecondary,
+                          color: AppColors.sage,
                         ),
                       ),
                     ),

@@ -420,6 +420,13 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
                               primary: true,
                               physics: const BouncingScrollPhysics(),
                               slivers: [
+                                if (ref
+                                        .watch(householdCapabilitiesProvider)
+                                        .type ==
+                                    HouseholdType.couple)
+                                  const SliverToBoxAdapter(
+                                    child: CoupleTaskWeekSummary(),
+                                  ),
                                 SliverToBoxAdapter(
                                   child: Padding(
                                     padding: const EdgeInsets.fromLTRB(
@@ -704,12 +711,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
                                         members,
                                         selectedCategories,
                                       ),
-                                      if (ref
-                                              .watch(
-                                                  householdCapabilitiesProvider)
-                                              .type ==
-                                          HouseholdType.couple)
-                                        const CoupleTaskWeekSummary(),
                                       // Va al final de la lista, dentro del
                                       // mismo padding inferior: como sliver
                                       // aparte quedaba un hueco muerto de

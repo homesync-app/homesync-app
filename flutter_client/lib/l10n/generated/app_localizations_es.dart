@@ -4013,7 +4013,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expensesFormTitleHintIncome => '¿De qué es el ingreso? (Opcional)';
 
   @override
-  String get expensesFormTitleHintExpense => 'Descripción (opcional)';
+  String get expensesFormTitleHintExpense => '¿Qué compraste? (Opcional)';
 
   @override
   String get expensesFormTypeExpense => 'Gasto';
@@ -4822,7 +4822,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Agregá otra persona al hogar con un código de invitación.';
 
   @override
-  String get shoppingSearchHint => 'Agregar producto…';
+  String get shoppingSearchHint => 'Necesito...';
 
   @override
   String get shoppingSupermarketMode => 'Modo supermercado';

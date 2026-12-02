@@ -225,8 +225,8 @@ class _CustomBottomNavTile extends StatelessWidget {
                   item.label,
                   maxLines: 1,
                   style: TextStyle(
-                    color: isSelected ? theme.textPrimary : theme.textSecondary,
-                    fontSize: 12,
+                    color: foreground,
+                    fontSize: 11,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                   ),
                 ),

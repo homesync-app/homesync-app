@@ -2768,7 +2768,7 @@
   "@expensesFormTitleHintIncome": {
     "description": "Hint text in the title field when creating an income entry."
   },
-  "expensesFormTitleHintExpense": "Descripción (opcional)",
+  "expensesFormTitleHintExpense": "¿Qué compraste? (Opcional)",
   "@expensesFormTitleHintExpense": {
     "description": "Hint text in the title field when creating an expense entry."
   },
@@ -3197,7 +3197,7 @@
   },
   "membersInviteTitle": "Invitar miembro",
   "membersInviteSubtitle": "Agregá otra persona al hogar con un código de invitación.",
-  "shoppingSearchHint": "Agregar producto…",
+  "shoppingSearchHint": "Necesito...",
   "shoppingSupermarketMode": "Modo supermercado",
   "@shoppingSupermarketMode": {"description": "Title and entry button for the compact checklist used while grocery shopping."},
   "shoppingSupermarketEmpty": "No quedan productos por comprar",

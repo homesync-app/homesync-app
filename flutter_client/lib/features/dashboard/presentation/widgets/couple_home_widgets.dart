@@ -158,7 +158,10 @@ class _CoupleHomeTaskRowState extends State<CoupleHomeTaskRow> {
             ? t.coupleWeekYou
             : assigned.displayName.split(' ').first;
     return CoupleSurface(
-      padding: const EdgeInsets.all(AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
@@ -227,7 +230,12 @@ class _CoupleHomeTaskRowState extends State<CoupleHomeTaskRow> {
                       Text(task.description!,
                           style: AppTypography.body
                               .copyWith(color: theme.textPrimary)),
-                    if (task.isRecurring) Text(task.recurrenceLabel(t)),
+                    if (task.isRecurring)
+                      Text(
+                        task.recurrenceLabel(t),
+                        style: AppTypography.caption
+                            .copyWith(color: theme.textSecondary),
+                      ),
                   ])),
       ]),
     );

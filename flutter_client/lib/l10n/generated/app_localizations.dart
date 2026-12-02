@@ -6324,7 +6324,7 @@ abstract class AppLocalizations {
   /// Hint text in the title field when creating an expense entry.
   ///
   /// In es, this message translates to:
-  /// **'Descripción (opcional)'**
+  /// **'¿Qué compraste? (Opcional)'**
   String get expensesFormTitleHintExpense;
 
   /// Toggle label for 'Expense' type in the form.
@@ -7530,7 +7530,7 @@ abstract class AppLocalizations {
   /// No description provided for @shoppingSearchHint.
   ///
   /// In es, this message translates to:
-  /// **'Agregar producto…'**
+  /// **'Necesito...'**
   String get shoppingSearchHint;
 
   /// Title and entry button for the compact checklist used while grocery shopping.

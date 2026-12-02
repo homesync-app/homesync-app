@@ -3988,7 +3988,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'What is this income for? (Optional)';
 
   @override
-  String get expensesFormTitleHintExpense => 'Description (optional)';
+  String get expensesFormTitleHintExpense => 'What did you buy? (Optional)';
 
   @override
   String get expensesFormTypeExpense => 'Expense';
@@ -4791,7 +4791,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add another person to the household with an invitation code.';
 
   @override
-  String get shoppingSearchHint => 'Add a product…';
+  String get shoppingSearchHint => 'I need...';
 
   @override
   String get shoppingSupermarketMode => 'Grocery mode';

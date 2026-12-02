@@ -96,6 +96,16 @@ class CoupleHomeTourController extends Notifier<CoupleHomeTourState> {
   List<CoachmarkStep> _coupleSteps(AppLocalizations t, HomeTourContext ctx) {
     final financeMode = ctx.integratedFinances ? 'shared' : 'divided';
     return [
+      CoachmarkStep(
+        kind: CoachmarkStepKind.welcomeModal,
+        eyebrow: t.tourWelcomeEyebrow,
+        title: t.tourCoupleWelcomeTitle,
+        body: ctx.partnerName != null
+            ? t.tourCoupleWelcomeBodyNamed(ctx.partnerName!)
+            : t.tourCoupleWelcomeBody,
+        primaryCta: t.tourCtaStart,
+        icon: Icons.auto_awesome_rounded,
+      ),
       // Tareas: si el "Hoy en casa" está vacío, el CTA primario abre el flujo
       // real de creación — la guía deja el hogar andando, no solo lo muestra.
       if (ctx.hasTasks)

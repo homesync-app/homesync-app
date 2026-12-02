@@ -908,21 +908,33 @@ class _SettingsHeader extends StatelessWidget {
     final theme = context.theme;
     final t = AppLocalizations.of(context);
 
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 20, 12),
-        child: Row(children: [
-          IconButton(
-              onPressed: onBack,
-              tooltip: t.settingsBackTooltip,
-              icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary)),
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-              child: Text(t.settingsAppBarTitle,
-                  style: AppTypography.screenTitle
-                      .copyWith(color: theme.textPrimary))),
-        ]),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            theme.primary.withValues(alpha: 0.06),
+            theme.scaffoldBackground,
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 20, 12),
+          child: Row(children: [
+            IconButton(
+                onPressed: onBack,
+                tooltip: t.settingsBackTooltip,
+                icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary)),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+                child: Text(t.settingsAppBarTitle,
+                    style: AppTypography.screenTitle
+                        .copyWith(color: theme.textPrimary))),
+          ]),
+        ),
       ),
     );
   }

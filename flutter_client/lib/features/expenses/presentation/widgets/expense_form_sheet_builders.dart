@@ -76,6 +76,18 @@ extension _ExpenseFormBuilders on _ExpenseFormSheetState {
     );
   }
 
+  Widget _buildTypeOption({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return ExpenseTypeOption(
+      label: label,
+      isSelected: isSelected,
+      onTap: onTap,
+    );
+  }
+
   Widget _buildAmountField() {
     return ExpenseAmountField(
       controller: _amountController,
@@ -175,11 +187,72 @@ extension _ExpenseFormBuilders on _ExpenseFormSheetState {
     );
   }
 
-  Widget _buildTypeToggle() => ExpenseTypeSelector(
-        isIncome: _isIncome,
-        onExpense: _selectExpenseType,
-        onIncome: _selectIncomeType,
-      );
+  Widget _buildTypeToggle() {
+    final t = AppLocalizations.of(context);
+    final theme = context.theme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: theme.surfaceContainer,
+        borderRadius: BorderRadius.circular(AppRadii.xl),
+        border: Border.all(color: theme.border.withValues(alpha: 0.62)),
+        boxShadow: [
+          BoxShadow(
+            color: theme.shadowBase
+                .withValues(alpha: theme.isDarkMode ? 0.18 : 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.elasticOut,
+            alignment: _isIncome ? Alignment.centerRight : Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              child: Container(
+                height: 52,
+                decoration: BoxDecoration(
+                  color: _isIncome ? AppColors.success : AppColors.primary,
+                  borderRadius: BorderRadius.circular(AppRadii.lg),
+                  boxShadow: [
+                    BoxShadow(
+                      color: (_isIncome ? AppColors.success : AppColors.primary)
+                          .withValues(alpha: 0.3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: _buildTypeOption(
+                  label: t.expensesFormTypeExpense,
+                  isSelected: !_isIncome,
+                  onTap: _selectExpenseType,
+                ),
+              ),
+              Expanded(
+                child: _buildTypeOption(
+                  label: t.expensesFormTypeIncome,
+                  isSelected: _isIncome,
+                  onTap: _selectIncomeType,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildCategorySelector(BuildContext context) {
     final t = AppLocalizations.of(context);

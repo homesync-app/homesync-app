@@ -1,5 +1,6 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:homesync_client/shared/widgets/semantic_tap.dart';
 import 'package:homesync_client/core/providers/currency_provider.dart';
 import 'package:homesync_client/core/theme/app_colors.dart';
 import 'package:homesync_client/core/theme/app_design_tokens.dart';
@@ -35,24 +36,44 @@ class ExpenseFormHeader extends StatelessWidget {
             : t.expensesFormHeaderNewExpense);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-      child: Row(children: [
-        Expanded(
-            child: Text(title,
-                style: AppTypography.screenTitle
-                    .copyWith(color: theme.textPrimary))),
-        if (isEditing)
-          IconButton(
-              tooltip: t.commonDelete,
-              onPressed: onDelete,
-              icon: const Icon(Icons.delete_outline_rounded,
-                  color: AppColors.accentRed)),
-        IconButton(
-            tooltip: t.commonClose,
-            onPressed: onClose,
-            icon: Icon(Icons.close_rounded, color: theme.textPrimary)),
-      ]),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton(
+                tooltip: t.commonClose,
+                icon: Icon(
+                  Icons.close_rounded,
+                  color: theme.textPrimary,
+                ),
+                onPressed: onClose,
+              ),
+              if (isEditing)
+                IconButton(
+                  tooltip: t.commonDelete,
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppColors.accentRed,
+                  ),
+                  onPressed: onDelete,
+                )
+              else
+                const SizedBox(width: 48),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: AppTypography.heroAmount.copyWith(
+              fontSize: 24,
+              color: theme.textPrimary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -92,64 +113,39 @@ class ExpenseSectionIntro extends StatelessWidget {
   }
 }
 
-class ExpenseTypeSelector extends StatelessWidget {
-  const ExpenseTypeSelector({
-    super.key,
-    required this.isIncome,
-    required this.onExpense,
-    required this.onIncome,
-  });
+class ExpenseTypeOption extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
 
-  final bool isIncome;
-  final VoidCallback onExpense;
-  final VoidCallback onIncome;
+  const ExpenseTypeOption({
+    super.key,
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
-    final t = AppLocalizations.of(context);
-    Widget option(
-        String label, bool selected, VoidCallback onTap, Color accent) {
-      return Expanded(
-        child: SemanticTap(
-          selected: selected,
-          inMutuallyExclusiveGroup: true,
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: AppMotion.fast,
-            alignment: Alignment.center,
-            constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-            decoration: BoxDecoration(
-              color: selected
-                  ? accent.withValues(alpha: 0.12)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppRadii.lg),
-              border: Border.all(
-                  color: selected
-                      ? accent.withValues(alpha: 0.24)
-                      : Colors.transparent),
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        height: 52,
+        child: Center(
+          child: AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 200),
+            style: TextStyle(
+              color: isSelected ? Colors.white : theme.textSecondary,
+              fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
+              fontSize: 16,
+              letterSpacing: isSelected ? -0.2 : 0,
             ),
-            child: Text(label,
-                textAlign: TextAlign.center,
-                style: AppTypography.bodyStrong.copyWith(
-                  color: selected ? theme.textPrimary : theme.textSecondary,
-                )),
+            child: Text(label),
           ),
         ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xxs),
-      decoration: BoxDecoration(
-          color: theme.surface,
-          border: Border.all(color: theme.border),
-          borderRadius: BorderRadius.circular(AppRadii.xl)),
-      child: Row(children: [
-        option(t.expensesFormTypeExpense, !isIncome, onExpense, theme.primary),
-        option(t.expensesFormTypeIncome, isIncome, onIncome, AppColors.success),
-      ]),
+      ),
     );
   }
 }
@@ -437,6 +433,19 @@ class _ExpenseAmountFieldState extends State<ExpenseAmountField>
                   alignment: Alignment.center,
                   children: [
                     const SizedBox(width: double.infinity, height: 42),
+                    // Sin top fijo: al posicionar solo `left`, el eje vertical
+                    // hereda el alignment center del Stack de 42px → el botón
+                    // queda siempre a la altura de la línea del monto.
+                    if (widget.showScanAction)
+                      Positioned(
+                        left: 0,
+                        child: _ReceiptScanButton(
+                          isScanningReceipt: widget.isScanningReceipt,
+                          hasScanResult: widget.hasScanResult,
+                          onTap: widget.onScanReceipt,
+                          onLongPress: widget.onScanReceiptLongPress,
+                        ),
+                      ),
                     AnimatedBuilder(
                       animation: _revealController,
                       builder: (context, child) {
@@ -540,25 +549,219 @@ class _ExpenseAmountFieldState extends State<ExpenseAmountField>
                   );
                 },
               ),
-              if (widget.showScanAction)
-                TextButton.icon(
-                  onPressed: widget.onScanReceipt,
-                  onLongPress: widget.onScanReceiptLongPress,
-                  icon: widget.isScanningReceipt
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : Icon(widget.hasScanResult
-                          ? Icons.check_rounded
-                          : Icons.document_scanner_outlined),
-                  label:
-                      Text(AppLocalizations.of(context).expensesFormScanTicket),
-                ),
             ],
           ),
         ],
       ),
     );
+  }
+}
+
+class _ReceiptScanButton extends StatefulWidget {
+  final bool isScanningReceipt;
+  final bool hasScanResult;
+  final VoidCallback? onTap;
+
+  /// Long-press: escanear desde la galería (tap = cámara).
+  final VoidCallback? onLongPress;
+
+  const _ReceiptScanButton({
+    required this.isScanningReceipt,
+    required this.hasScanResult,
+    required this.onTap,
+    this.onLongPress,
+  });
+
+  @override
+  State<_ReceiptScanButton> createState() => _ReceiptScanButtonState();
+}
+
+class _ReceiptScanButtonState extends State<_ReceiptScanButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _scanController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scanController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1150),
+    );
+    if (widget.isScanningReceipt) _scanController.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ReceiptScanButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isScanningReceipt && !_scanController.isAnimating) {
+      _scanController.repeat();
+    } else if (!widget.isScanningReceipt && _scanController.isAnimating) {
+      _scanController.stop();
+      _scanController.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _scanController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isActive = widget.onTap != null;
+    final accent =
+        widget.hasScanResult ? AppColors.accentGreen : AppColors.accentBlue;
+
+    return GestureDetector(
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        width: 42,
+        height: 42,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color:
+              accent.withValues(alpha: widget.isScanningReceipt ? 0.14 : 0.10),
+          borderRadius: BorderRadius.circular(AppRadii.sm),
+          border: Border.all(
+            color: accent.withValues(
+              alpha: widget.isScanningReceipt ? 0.34 : 0.18,
+            ),
+          ),
+          boxShadow: [
+            if (widget.isScanningReceipt || widget.hasScanResult)
+              BoxShadow(
+                color: accent.withValues(
+                  alpha: widget.isScanningReceipt ? 0.16 : 0.10,
+                ),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+          ],
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (widget.isScanningReceipt)
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _scanController,
+                  builder: (context, child) {
+                    final pulse = math.sin(_scanController.value * math.pi * 2);
+                    return DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.accentBlue.withValues(
+                          alpha: 0.035 + ((pulse + 1) * 0.018),
+                        ),
+                      ),
+                      child: CustomPaint(
+                        painter: _ScanningBorderPainter(
+                          progress: _scanController.value,
+                          color: AppColors.accentBlue,
+                          radius: 12,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            AnimatedBuilder(
+              animation: _scanController,
+              builder: (context, child) {
+                final pulse = widget.isScanningReceipt
+                    ? math.sin(_scanController.value * math.pi * 2)
+                    : 0.0;
+                return Transform.scale(
+                  scale: 1 + (pulse * 0.035),
+                  child: child,
+                );
+              },
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                switchInCurve: Curves.easeOutBack,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(scale: animation, child: child),
+                ),
+                child: Icon(
+                  widget.hasScanResult
+                      ? Icons.check_rounded
+                      : widget.isScanningReceipt
+                          ? Icons.document_scanner_rounded
+                          : Icons.document_scanner_outlined,
+                  key: ValueKey(
+                    '${widget.hasScanResult}-${widget.isScanningReceipt}',
+                  ),
+                  color: isActive || widget.hasScanResult
+                      ? accent
+                      : accent.withValues(alpha: 0.55),
+                  size: widget.hasScanResult ? 23 : 22,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ScanningBorderPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+  final double radius;
+
+  const _ScanningBorderPainter({
+    required this.progress,
+    required this.color,
+    required this.radius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(
+      rect.deflate(1.5),
+      Radius.circular(radius),
+    );
+    final basePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..color = color.withValues(alpha: 0.16);
+    canvas.drawRRect(rrect, basePaint);
+
+    final path = Path()..addRRect(rrect);
+    final metric = path.computeMetrics().first;
+    final length = metric.length;
+    final start = length * progress;
+    final segmentLength = length * 0.34;
+    final activePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round
+      ..color = color.withValues(alpha: 0.62);
+
+    void drawSegment(double from, double to) {
+      canvas.drawPath(metric.extractPath(from, to), activePaint);
+    }
+
+    if (start + segmentLength <= length) {
+      drawSegment(start, start + segmentLength);
+    } else {
+      drawSegment(start, length);
+      drawSegment(0, (start + segmentLength) - length);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScanningBorderPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.color != color ||
+        oldDelegate.radius != radius;
   }
 }
 
