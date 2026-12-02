@@ -31,7 +31,6 @@ import 'package:homesync_client/shared/widgets/app_snack_bar.dart';
 import 'package:homesync_client/shared/widgets/app_state_views.dart';
 import 'package:homesync_client/shared/widgets/app_swipe_to_delete.dart';
 import 'package:homesync_client/shared/widgets/edge_fade.dart';
-import 'package:homesync_client/shared/widgets/expressive/expressive.dart';
 import 'package:homesync_client/shared/widgets/household_art.dart';
 import 'package:homesync_client/shared/widgets/premium_avatar_art.dart';
 import 'package:homesync_client/shared/widgets/premium_paywall.dart';
@@ -814,284 +813,213 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
         myDebtBalance != null &&
         myDebtBalance.abs() > 10;
 
-    // Surface base instead of the hero gradient: at this size the full-bleed
-    // cream gradient washed the whole screen into one tone. The white card
-    // lets the colored stat tiles, the month pill and the amount carry the
-    // contrast.
     final monthlyCard = Container(
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: theme.surface,
-        borderRadius: BorderRadius.circular(AppRadii.xxl),
-        border: Border.all(color: theme.border.withValues(alpha: 0.62)),
-        boxShadow: theme.cardShadow,
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        border: Border.all(color: theme.border),
       ),
-      child: Stack(
+      child: Column(
         children: [
-          // Siluetas expresivas asomando desde las esquinas (patrón player
-          // card de bunpod): mismas posiciones que los viejos orbes, pero con
-          // formas M3E que le dan intención al recorte.
-          Positioned(
-            right: -42,
-            top: -42,
-            child: Container(
-              width: 128,
-              height: 128,
-              decoration: ShapeDecoration(
-                color: theme.primary.withValues(alpha: 0.07),
-                shape: MaterialShapeBorder(shape: AppShapes.sunny),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 26,
-            bottom: -56,
-            child: Container(
-              width: 96,
-              height: 96,
-              decoration: ShapeDecoration(
-                color: theme.primary.withValues(alpha: 0.045),
-                shape: MaterialShapeBorder(shape: AppShapes.clover),
-              ),
-            ),
-          ),
-          Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Padding(
+            padding: AppInsets.card,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Text(mainLabel,
-                        style: AppTypography.bodyStrong
-                            .copyWith(color: theme.textPrimary)),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xxs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        // Análisis (tendencia + presupuestos): viven en un
-                        // sheet para no cargar el scroll de Movimientos.
-                        AnimatedPress(
-                          onTap: () => FinanceInsightsSheet.show(context),
-                          scale: 0.96,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color:
-                                  theme.surfaceVariant.withValues(alpha: 0.65),
-                              borderRadius:
-                                  BorderRadius.circular(AppRadii.pill),
-                              border: Border.all(
-                                color: theme.border.withValues(alpha: 0.7),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.donut_small_rounded,
-                                  size: 13,
-                                  color: theme.primary,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  t.financeInsightsTitle,
-                                  style: AppTypography.caption.copyWith(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: theme.textPrimary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: theme.primary.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(AppRadii.pill),
-                            border: Border.all(
-                              color: theme.primary.withValues(alpha: 0.14),
-                            ),
-                          ),
-                          child: Text(
-                            monthName.toUpperCase(),
-                            style: AppTypography.eyebrow.copyWith(
-                              fontSize: 10,
-                              color: theme.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    if (showZeroState)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6, bottom: 4),
-                        child: Text(
-                          AppLocalizations.of(context).homeSoloSpentEmpty,
-                          style: AppTypography.sectionTitle.copyWith(
-                            fontSize: 19,
-                            color: theme.textSecondary,
-                          ),
-                        ),
-                      )
-                    else
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: AnimatedAmount(
-                          value: mainAmount.abs().toDouble(),
-                          locale: currency.locale,
-                          prefix: mainAmount < 0
-                              ? '- ${currency.inputPrefix()}'
-                              : currency.inputPrefix(),
-                          style: AppTypography.heroAmount.copyWith(
-                            fontSize: 38,
-                            color: mainAmount < 0
-                                ? AppColors.error
-                                : theme.textPrimary,
-                          ),
-                        ),
-                      ),
-                    if (dailyAvg != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        AppLocalizations.of(context).expensesDailyAvg(
-                          '${currency.inputPrefix()}${NumberFormat.decimalPattern(currency.locale).format(dailyAvg)}',
-                        ),
-                        style: AppTypography.caption.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: theme.textSecondary,
-                        ),
-                      ),
-                    ],
-                    if (hasIncome || hasPending) ...[
-                      const SizedBox(height: 18),
-                      Row(
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: _buildPremiumStatTile(
-                              hasIncome
-                                  ? (isIncomeEstimated
-                                      ? t.expensesStatTileEstimatedIncome
-                                      : t.expensesStatTileIncomes)
-                                  : t.expensesStatTilePaid,
-                              hasIncome ? income : paid,
-                              hasIncome ? AppColors.success : AppColors.primary,
-                              hasIncome
-                                  ? (isIncomeEstimated
-                                      ? Icons.edit_rounded
-                                      : Icons.trending_up_rounded)
-                                  : Icons.receipt_long_rounded,
-                              onTap: hasIncome
-                                  ? (isIncomeEstimated
-                                      ? () => EstimatedIncomeSheet.show(context)
-                                      : () => _showIncomeBreakdownSheet(income))
-                                  : () => _showExpensesBreakdownSheet(
-                                        paid,
-                                        cashFlow: true,
-                                      ),
+                          Text(
+                            mainLabel,
+                            style: AppTypography.cardTitle.copyWith(
+                              color: theme.textPrimary,
                             ),
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: _buildPremiumStatTile(
-                              hasIncome
-                                  ? t.expensesStatTileExpenses
-                                  : t.expensesStatTilePending,
-                              hasIncome ? expense : projectedPending,
-                              hasIncome
-                                  ? AppColors.primary
-                                  : AppColors.accentTeal,
-                              hasIncome
-                                  ? Icons.trending_down_rounded
-                                  : Icons.event_available_rounded,
-                              onTap: hasIncome
-                                  ? () => _showExpensesBreakdownSheet(
-                                        expense,
-                                        cashFlow: false,
-                                      )
-                                  : () => _showPendingBreakdownSheet(
-                                        projectedPending,
-                                      ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            monthName,
+                            style: AppTypography.caption.copyWith(
+                              color: theme.textSecondary,
                             ),
                           ),
                         ],
                       ),
-                    ],
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    TextButton.icon(
+                      onPressed: () => FinanceInsightsSheet.show(context),
+                      style: TextButton.styleFrom(
+                        foregroundColor: theme.textPrimary,
+                        textStyle: AppTypography.bodyStrong,
+                        minimumSize: const Size(0, AppSpacing.xxxl),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                        ),
+                      ),
+                      icon: const Icon(
+                        Icons.insights_outlined,
+                        size: AppControlSizes.iconMd,
+                      ),
+                      label: Text(t.financeInsightsTitle),
+                    ),
                   ],
                 ),
-              ),
-              if (hasIncome || showDebtChip)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.md,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.surfaceVariant.withValues(alpha: 0.38),
-                    border: Border(
-                      top: BorderSide(
-                        color: theme.border.withValues(alpha: 0.55),
+                const SizedBox(height: AppSpacing.sm),
+                if (showZeroState)
+                  Text(
+                    t.homeSoloSpentEmpty,
+                    style: AppTypography.body.copyWith(
+                      color: theme.textSecondary,
+                    ),
+                  )
+                else
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedAmount(
+                      value: mainAmount.abs().toDouble(),
+                      locale: currency.locale,
+                      prefix: mainAmount < 0
+                          ? '- ${currency.inputPrefix()}'
+                          : currency.inputPrefix(),
+                      style: AppTypography.heroAmount.copyWith(
+                        fontSize: 38,
+                        color: mainAmount < 0
+                            ? AppColors.error
+                            : theme.textPrimary,
                       ),
                     ),
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                if (dailyAvg != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    AppLocalizations.of(context).expensesDailyAvg(
+                      '${currency.inputPrefix()}${NumberFormat.decimalPattern(currency.locale).format(dailyAvg)}',
+                    ),
+                    style: AppTypography.caption.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: theme.textSecondary,
+                    ),
+                  ),
+                ],
+                if (hasIncome || hasPending) ...[
+                  const SizedBox(height: 18),
+                  Row(
                     children: [
-                      if (hasIncome || showDebtChip)
-                        Row(
-                          children: _withFooterDividers(theme, [
-                            if (showDebtChip)
-                              _buildProjectionStat(
-                                myDebtBalance > 0
-                                    ? t.expensesProjectionOwedToYou
-                                    : t.expensesProjectionYouOwe,
-                                myDebtBalance.abs(),
-                                myDebtBalance > 0
-                                    ? AppColors.sage
-                                    : theme.primary,
-                              ),
-                            if (hasIncome)
-                              _buildProjectionStat(
-                                t.expensesProjectionPendingShare,
-                                projectedPending,
-                                theme.textSecondary,
-                                onTap: () => _showPendingBreakdownSheet(
-                                    projectedPending),
-                              ),
-                            if (hasIncome)
-                              _buildProjectionStat(
-                                t.expensesProjectionEstimated,
-                                projectedBalance,
-                                theme.textPrimary,
-                                isBold: true,
-                                onTap: () => _showProjectionBreakdownSheet(
-                                  balance,
-                                  projectedPending,
-                                  projectedBalance,
-                                ),
-                              ),
-                          ]),
+                      Expanded(
+                        child: _buildPremiumStatTile(
+                          hasIncome
+                              ? (isIncomeEstimated
+                                  ? t.expensesStatTileEstimatedIncome
+                                  : t.expensesStatTileIncomes)
+                              : t.expensesStatTilePaid,
+                          hasIncome ? income : paid,
+                          hasIncome ? AppColors.success : AppColors.primary,
+                          hasIncome
+                              ? (isIncomeEstimated
+                                  ? Icons.edit_rounded
+                                  : Icons.trending_up_rounded)
+                              : Icons.receipt_long_rounded,
+                          onTap: hasIncome
+                              ? (isIncomeEstimated
+                                  ? () => EstimatedIncomeSheet.show(context)
+                                  : () => _showIncomeBreakdownSheet(income))
+                              : () => _showExpensesBreakdownSheet(
+                                    paid,
+                                    cashFlow: true,
+                                  ),
                         ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _buildPremiumStatTile(
+                          hasIncome
+                              ? t.expensesStatTileExpenses
+                              : t.expensesStatTilePending,
+                          hasIncome ? expense : projectedPending,
+                          hasIncome
+                              ? AppColors.primary
+                              : AppColors.accentTeal,
+                          hasIncome
+                              ? Icons.trending_down_rounded
+                              : Icons.event_available_rounded,
+                          onTap: hasIncome
+                              ? () => _showExpensesBreakdownSheet(
+                                    expense,
+                                    cashFlow: false,
+                                  )
+                              : () => _showPendingBreakdownSheet(
+                                    projectedPending,
+                                  ),
+                        ),
+                      ),
                     ],
                   ),
-                ),
-            ],
+                ],
+              ],
+            ),
           ),
+          if (hasIncome || showDebtChip)
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
+              decoration: BoxDecoration(
+                color: theme.surfaceVariant.withValues(alpha: 0.38),
+                border: Border(
+                  top: BorderSide(
+                    color: theme.border.withValues(alpha: 0.55),
+                  ),
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (hasIncome || showDebtChip)
+                    Row(
+                      children: _withFooterDividers(theme, [
+                        if (showDebtChip)
+                          _buildProjectionStat(
+                            myDebtBalance > 0
+                                ? t.expensesProjectionOwedToYou
+                                : t.expensesProjectionYouOwe,
+                            myDebtBalance.abs(),
+                            myDebtBalance > 0
+                                ? AppColors.sage
+                                : theme.primary,
+                          ),
+                        if (hasIncome)
+                          _buildProjectionStat(
+                            t.expensesProjectionPendingShare,
+                            projectedPending,
+                            theme.textSecondary,
+                            onTap: () => _showPendingBreakdownSheet(
+                                projectedPending),
+                          ),
+                        if (hasIncome)
+                          _buildProjectionStat(
+                            t.expensesProjectionEstimated,
+                            projectedBalance,
+                            theme.textPrimary,
+                            isBold: true,
+                            onTap: () => _showProjectionBreakdownSheet(
+                              balance,
+                              projectedPending,
+                              projectedBalance,
+                            ),
+                          ),
+                      ]),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );

@@ -535,7 +535,7 @@
   "@homeGreetingEvening": {
     "description": "Time-of-day greeting on the editorial home header (20:00–04:59)."
   },
-  "homeSoloSpentEmpty": "No spending yet ✨",
+  "homeSoloSpentEmpty": "No expenses",
   "@homeSoloSpentEmpty": {
     "description": "Shown in place of the monthly-spend amount on the solo bento tile when the month's spend is exactly zero (a giant $0 reads like broken data)."
   },
@@ -2156,9 +2156,9 @@
   "expensesDateToday": "TODAY",
   "expensesDateYesterday": "YESTERDAY",
   "expensesDateTomorrow": "TOMORROW",
-  "expensesSummaryMainBalance": "YOUR CURRENT BALANCE",
-  "expensesSummaryMainProjected": "MONTH PROJECTED TOTAL",
-  "expensesSummaryMainExpenses": "MONTH EXPENSES",
+  "expensesSummaryMainBalance": "Your current balance",
+  "expensesSummaryMainProjected": "Projected monthly total",
+  "expensesSummaryMainExpenses": "Monthly expenses",
   "expensesStatTileEstimatedIncome": "Estimated income",
   "expensesStatTileIncomes": "Income",
   "expensesStatTilePaid": "Paid",
@@ -2346,16 +2346,7 @@
   "goalAutoDisable": "Turn off",
   "goalAutoSavedSnack": "Auto contribution enabled",
   "goalAutoDisabledSnack": "Auto contribution disabled",
-  "recapBannerTitle": "Your {month} is ready ✨",
-  "@recapBannerTitle": {
-    "placeholders": {
-      "month": {
-        "type": "String"
-      }
-    }
-  },
-  "recapBannerSubtitle": "What was spent, on what, and how much was saved.",
-  "recapSheetTitle": "Your {month}",
+  "recapSheetTitle": "{month} summary",
   "@recapSheetTitle": {
     "placeholders": {
       "month": {

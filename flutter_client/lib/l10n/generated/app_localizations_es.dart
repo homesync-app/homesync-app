@@ -696,7 +696,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeGreetingEvening => 'Buenas noches,';
 
   @override
-  String get homeSoloSpentEmpty => 'Sin gastos aún ✨';
+  String get homeSoloSpentEmpty => 'Sin gastos';
 
   @override
   String homeSoloSpentDailyAvg(String month, String amount) {
@@ -3303,13 +3303,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expensesDateTomorrow => 'MAÑANA';
 
   @override
-  String get expensesSummaryMainBalance => 'TU BALANCE ACTUAL';
+  String get expensesSummaryMainBalance => 'Tu balance actual';
 
   @override
-  String get expensesSummaryMainProjected => 'TOTAL PREVISTO DEL MES';
+  String get expensesSummaryMainProjected => 'Total previsto del mes';
 
   @override
-  String get expensesSummaryMainExpenses => 'GASTOS DEL MES';
+  String get expensesSummaryMainExpenses => 'Gastos del mes';
 
   @override
   String get expensesStatTileEstimatedIncome => 'Ingreso estimado';
@@ -3595,17 +3595,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get goalAutoDisabledSnack => 'Aporte automático desactivado';
 
   @override
-  String recapBannerTitle(String month) {
-    return 'Tu $month está listo ✨';
-  }
-
-  @override
-  String get recapBannerSubtitle =>
-      'Cuánto se gastó, en qué y cuánto se ahorró.';
-
-  @override
   String recapSheetTitle(String month) {
-    return 'Tu $month';
+    return 'Resumen de $month';
   }
 
   @override

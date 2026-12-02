@@ -13,18 +13,12 @@ import 'package:homesync_client/features/expenses/presentation/widgets/expense_f
 import 'package:homesync_client/features/household/presentation/providers/household_providers.dart';
 import 'package:homesync_client/l10n/generated/app_localizations.dart';
 import 'package:homesync_client/shared/widgets/animated_amount.dart';
-import 'package:homesync_client/shared/widgets/animated_press.dart';
 import 'package:homesync_client/shared/widgets/app_sheet.dart';
 import 'package:homesync_client/shared/widgets/premium_paywall.dart';
 import 'package:homesync_client/shared/widgets/user_avatar.dart';
 import 'package:intl/intl.dart';
 
-String _capitalizedMonth(DateTime month, String localeTag) {
-  final raw = DateFormat.MMMM(localeTag).format(month);
-  return raw.isEmpty ? raw : raw[0].toUpperCase() + raw.substring(1);
-}
-
-/// Banner "Tu {mes} está listo": primeros 10 días del mes, si el mes anterior
+/// Acceso al resumen: primeros 10 días del mes, si el mes anterior
 /// tuvo movimientos y no fue descartado. Premium abre el recap; free, el
 /// paywall (el banner en sí es el teaser del feature).
 class MonthRecapBanner extends ConsumerWidget {
@@ -43,7 +37,7 @@ class MonthRecapBanner extends ConsumerWidget {
     final t = AppLocalizations.of(context);
     final theme = context.theme;
     final localeTag = Localizations.localeOf(context).toString();
-    final monthName = _capitalizedMonth(recap.month, localeTag);
+    final monthName = DateFormat.MMMM(localeTag).format(recap.month);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -52,87 +46,51 @@ class MonthRecapBanner extends ConsumerWidget {
         AppInsets.screenHorizontal,
         0,
       ),
-      child: AnimatedPress(
-        onTap: () {
-          final isPremium = ref.read(premiumProvider).value ?? false;
-          if (!isPremium) {
-            PremiumPaywall.show(context, source: 'month_recap');
-            return;
-          }
-          AppHaptics.selection();
-          MonthRecapSheet.show(context);
-        },
-        scale: 0.98,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                theme.primary.withValues(alpha: 0.10),
-                AppColors.accentPurple.withValues(alpha: 0.08),
-              ],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-            ),
-            borderRadius: BorderRadius.circular(AppRadii.xl),
-            border: Border.all(color: theme.primary.withValues(alpha: 0.18)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: theme.primary.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(AppRadii.sm),
+      child: Material(
+        color: theme.elevatedSurface,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        clipBehavior: Clip.antiAlias,
+        child: Row(
+          children: [
+            Expanded(
+              child: ListTile(
+                contentPadding: const EdgeInsetsDirectional.only(
+                  start: AppSpacing.md,
+                  end: AppSpacing.xs,
                 ),
-                child: Icon(
-                  Icons.auto_awesome_rounded,
-                  size: 19,
-                  color: theme.primary,
+                minVerticalPadding: AppSpacing.xs,
+                iconColor: theme.textSecondary,
+                leading: const Icon(Icons.calendar_month_outlined),
+                title: Text(
+                  t.recapSheetTitle(monthName),
+                  style: AppTypography.bodyStrong.copyWith(
+                    color: theme.textPrimary,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.recapBannerTitle(monthName),
-                      style: AppTypography.cardTitle.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: theme.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      t.recapBannerSubtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.caption.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: theme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                onPressed: () async {
-                  await persistMonthRecapDismissal();
-                  ref.invalidate(monthRecapDismissedProvider);
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  final isPremium = ref.read(premiumProvider).value ?? false;
+                  if (!isPremium) {
+                    PremiumPaywall.show(context, source: 'month_recap');
+                    return;
+                  }
+                  AppHaptics.selection();
+                  MonthRecapSheet.show(context);
                 },
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  Icons.close_rounded,
-                  size: 18,
-                  color: theme.textMuted,
-                ),
               ),
-            ],
-          ),
+            ),
+            IconButton(
+              tooltip: t.commonClose,
+              onPressed: () async {
+                await persistMonthRecapDismissal();
+                if (context.mounted)
+                  ref.invalidate(monthRecapDismissedProvider);
+              },
+              icon: const Icon(Icons.close_rounded),
+              color: theme.textSecondary,
+            ),
+            const SizedBox(width: AppSpacing.xxs),
+          ],
         ),
       ),
     );
@@ -164,18 +122,18 @@ class MonthRecapSheet extends ConsumerWidget {
 
     if (recap == null) return const SizedBox.shrink();
 
-    final monthName = _capitalizedMonth(recap.month, localeTag);
-    final prevMonthName = _capitalizedMonth(
+    final monthFormat = DateFormat.MMMM(localeTag);
+    final monthName = monthFormat.format(recap.month);
+    final prevMonthName = monthFormat.format(
       DateTime(recap.month.year, recap.month.month - 1),
-      localeTag,
     );
 
     String? deltaText;
     Color deltaColor = theme.textSecondary;
     if (recap.prevSpent > 0 && recap.totalSpent > 0) {
-      final pct = (((recap.totalSpent - recap.prevSpent) / recap.prevSpent) *
-              100)
-          .round();
+      final pct =
+          (((recap.totalSpent - recap.prevSpent) / recap.prevSpent) * 100)
+              .round();
       if (pct <= -1) {
         deltaText = t.trendDeltaDown(pct.abs(), prevMonthName);
         deltaColor = AppColors.success;
@@ -364,10 +322,13 @@ class MonthRecapSheet extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      Text('🎯', style: AppTypography.body.copyWith(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w400,
-                      ),),
+                      Text(
+                        '🎯',
+                        style: AppTypography.body.copyWith(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(

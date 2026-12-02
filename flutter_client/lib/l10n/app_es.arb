@@ -535,7 +535,7 @@
   "@homeGreetingEvening": {
     "description": "Time-of-day greeting on the editorial home header (20:00–04:59)."
   },
-  "homeSoloSpentEmpty": "Sin gastos aún ✨",
+  "homeSoloSpentEmpty": "Sin gastos",
   "@homeSoloSpentEmpty": {
     "description": "Shown in place of the monthly-spend amount on the solo bento tile when the month's spend is exactly zero (a giant $0 reads like broken data)."
   },
@@ -2188,9 +2188,9 @@
   "expensesDateToday": "HOY",
   "expensesDateYesterday": "AYER",
   "expensesDateTomorrow": "MAÑANA",
-  "expensesSummaryMainBalance": "TU BALANCE ACTUAL",
-  "expensesSummaryMainProjected": "TOTAL PREVISTO DEL MES",
-  "expensesSummaryMainExpenses": "GASTOS DEL MES",
+  "expensesSummaryMainBalance": "Tu balance actual",
+  "expensesSummaryMainProjected": "Total previsto del mes",
+  "expensesSummaryMainExpenses": "Gastos del mes",
   "expensesStatTileEstimatedIncome": "Ingreso estimado",
   "expensesStatTileIncomes": "Ingresos",
   "expensesStatTilePaid": "Pagado",
@@ -2378,16 +2378,7 @@
   "goalAutoDisable": "Desactivar",
   "goalAutoSavedSnack": "Aporte automático activado",
   "goalAutoDisabledSnack": "Aporte automático desactivado",
-  "recapBannerTitle": "Tu {month} está listo ✨",
-  "@recapBannerTitle": {
-    "placeholders": {
-      "month": {
-        "type": "String"
-      }
-    }
-  },
-  "recapBannerSubtitle": "Cuánto se gastó, en qué y cuánto se ahorró.",
-  "recapSheetTitle": "Tu {month}",
+  "recapSheetTitle": "Resumen de {month}",
   "@recapSheetTitle": {
     "placeholders": {
       "month": {

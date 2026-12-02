@@ -1187,7 +1187,7 @@ abstract class AppLocalizations {
   /// Shown in place of the monthly-spend amount on the solo bento tile when the month's spend is exactly zero (a giant $0 reads like broken data).
   ///
   /// In es, this message translates to:
-  /// **'Sin gastos aún ✨'**
+  /// **'Sin gastos'**
   String get homeSoloSpentEmpty;
 
   /// Footer of the solo spending tile once there is spending: current month plus the running daily average (already currency-formatted).
@@ -5136,19 +5136,19 @@ abstract class AppLocalizations {
   /// No description provided for @expensesSummaryMainBalance.
   ///
   /// In es, this message translates to:
-  /// **'TU BALANCE ACTUAL'**
+  /// **'Tu balance actual'**
   String get expensesSummaryMainBalance;
 
   /// No description provided for @expensesSummaryMainProjected.
   ///
   /// In es, this message translates to:
-  /// **'TOTAL PREVISTO DEL MES'**
+  /// **'Total previsto del mes'**
   String get expensesSummaryMainProjected;
 
   /// No description provided for @expensesSummaryMainExpenses.
   ///
   /// In es, this message translates to:
-  /// **'GASTOS DEL MES'**
+  /// **'Gastos del mes'**
   String get expensesSummaryMainExpenses;
 
   /// No description provided for @expensesStatTileEstimatedIncome.
@@ -5649,22 +5649,10 @@ abstract class AppLocalizations {
   /// **'Aporte automático desactivado'**
   String get goalAutoDisabledSnack;
 
-  /// No description provided for @recapBannerTitle.
-  ///
-  /// In es, this message translates to:
-  /// **'Tu {month} está listo ✨'**
-  String recapBannerTitle(String month);
-
-  /// No description provided for @recapBannerSubtitle.
-  ///
-  /// In es, this message translates to:
-  /// **'Cuánto se gastó, en qué y cuánto se ahorró.'**
-  String get recapBannerSubtitle;
-
   /// No description provided for @recapSheetTitle.
   ///
   /// In es, this message translates to:
-  /// **'Tu {month}'**
+  /// **'Resumen de {month}'**
   String recapSheetTitle(String month);
 
   /// No description provided for @recapMovementsCount.
