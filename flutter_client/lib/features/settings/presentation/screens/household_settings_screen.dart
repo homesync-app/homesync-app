@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:fpdart/fpdart.dart';
-import 'package:homesync_client/core/errors/failures.dart';
 import 'package:homesync_client/core/providers/core_providers.dart';
 import 'package:homesync_client/core/providers/parent_mode_provider.dart';
 import 'package:homesync_client/core/providers/rpc_providers.dart';
@@ -30,10 +28,6 @@ import 'package:homesync_client/features/tasks/presentation/providers/task_provi
 import 'package:homesync_client/l10n/generated/app_localizations.dart';
 import 'package:homesync_client/shared/widgets/app_sheet.dart';
 
-/// Pantalla de detalle del hogar (Casa compartida): miembros, roles, modo de
-/// tareas, invitación. Extraída del settings monolítico (fase 2) — patrón
-/// list-detail. Mantiene la carga imperativa de datos crudos (_members) tal
-/// cual estaba, para no cambiar comportamiento.
 class HouseholdSettingsScreen extends ConsumerStatefulWidget {
   const HouseholdSettingsScreen({super.key});
 
@@ -44,7 +38,13 @@ class HouseholdSettingsScreen extends ConsumerStatefulWidget {
 
 class _HouseholdSettingsScreenState
     extends ConsumerState<HouseholdSettingsScreen> {
-  bool _isLoading = true;
+  static const _loadTimeout = Duration(seconds: 10);
+  static const _refreshInterval = Duration(seconds: 8);
+
+  Timer? _refreshTimer;
+  bool _refreshing = false;
+  int _loadRevision = 0;
+  bool _isLoading = false;
   bool _hasLoadedOnce = false;
   bool _loadFailed = false;
   String? _householdId;
@@ -64,97 +64,130 @@ class _HouseholdSettingsScreenState
   @override
   void initState() {
     super.initState();
-    _loadData();
+    unawaited(_loadData());
+    // These tables aren't in the Realtime publication. Read only while the
+    // household screen is in use, including in an open second session.
+    _refreshTimer = Timer.periodic(_refreshInterval, (_) {
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      if (!_refreshing && !_isLoading) {
+        unawaited(_loadData(refreshInvitation: false));
+      }
+    });
   }
 
-  Future<void> _loadData() async {
-    if (mounted) {
-      setState(() {
-        _isLoading = true;
-        _loadFailed = false;
-      });
-    }
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
 
+  Future<void> _loadData({bool refreshInvitation = true}) async {
+    if (!mounted) return;
+    final revision = ++_loadRevision;
+    _refreshing = true;
     try {
-      final userId = ref.read(currentUserIdProvider);
-      if (userId == null || userId.isEmpty) {
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-            _hasLoadedOnce = true;
-          });
-        }
-        return;
-      }
-
-      final hId = await ref.read(householdIdProvider.future);
-      if (hId == null || hId.isEmpty) {
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-            _hasLoadedOnce = true;
-          });
-        }
-        return;
-      }
-      _householdId = hId;
-
-      final supabaseClient = ref.read(supabaseClientProvider);
-      final householdFuture = supabaseClient
-          .from('households')
-          .select('name, household_type, tasks_enabled')
-          .eq('id', hId)
-          .maybeSingle();
-      final invitationFuture = supabaseClient
-          .from('household_invitations')
-          .select('code')
-          .eq('household_id', hId)
-          .isFilter('used_at', null)
-          .order('created_at', ascending: false)
-          .limit(1)
-          .maybeSingle();
-      final membersFuture =
-          ref.read(householdRepositoryProvider).getHouseholdMembersRaw();
-
-      final householdResult = await Future.wait<dynamic>([
-        householdFuture,
-        invitationFuture,
-        membersFuture,
-      ]);
-      final household = householdResult[0] as Map<String, dynamic>?;
-      final invitation = householdResult[1] as Map<String, dynamic>?;
-      final membersResult =
-          householdResult[2] as Either<Failure, List<Map<String, dynamic>>>;
-      final membersList = membersResult.match(
-        (failure) {
-          log.e('Error loading members: ${failure.message}');
-          return <Map<String, dynamic>>[];
-        },
-        (members) => members,
+      await _loadHousehold(revision, refreshInvitation: refreshInvitation)
+          .timeout(_loadTimeout);
+    } catch (error, stackTrace) {
+      if (!mounted || revision != _loadRevision) return;
+      log.w(
+        'Error loading household settings',
+        error: error,
+        stackTrace: stackTrace,
       );
-
-      if (mounted) {
+      if (_householdId == null) {
         setState(() {
-          _householdName = household?['name'];
-          _householdType = household?['household_type'];
-          _tasksEnabled = household?['tasks_enabled'] as bool? ?? true;
-          _invitationCode = invitation?['code'];
-          _members = List<Map<String, dynamic>>.from(membersList);
-          _isLoading = false;
           _hasLoadedOnce = true;
-        });
-      }
-    } catch (e) {
-      log.e('Error loading household settings: $e', error: e);
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _hasLoadedOnce = true;
-          // Sin esta marca, un fallo de red caía en la card de "no tenés
-          // hogar" e invitaba a unirse con código a alguien que SÍ tiene.
           _loadFailed = true;
         });
       }
+    } finally {
+      if (revision == _loadRevision) {
+        // A timed-out request can still finish. Ignore its result.
+        _loadRevision++;
+        _refreshing = false;
+      }
+    }
+  }
+
+  Future<void> _loadHousehold(
+    int revision, {
+    required bool refreshInvitation,
+  }) async {
+    final householdId = await ref.read(householdIdProvider.future);
+    if (!mounted || revision != _loadRevision) return;
+    final viewerId = ref.read(currentUserIdProvider);
+    if (householdId == null || viewerId == null) {
+      setState(() {
+        _householdId = null;
+        _householdName = null;
+        _householdType = null;
+        _invitationCode = null;
+        _members = [];
+        _tasksEnabled = true;
+        _hasLoadedOnce = true;
+        _loadFailed = false;
+      });
+      return;
+    }
+
+    final repo = ref.read(householdRepositoryProvider);
+    final (householdResult, membersResult) = await (
+      repo.getHousehold(householdId),
+      repo.getHouseholdMembersRaw(
+        householdId: householdId,
+        viewerUserId: viewerId,
+      ),
+    ).wait;
+    if (!mounted || revision != _loadRevision) return;
+    final household =
+        householdResult.fold((failure) => throw failure, (value) => value);
+    final members =
+        membersResult.fold((failure) => throw failure, (value) => value);
+    if (household == null) {
+      throw StateError('Household details are unavailable');
+    }
+
+    final householdChanged = _householdId != householdId;
+    setState(() {
+      _householdId = householdId;
+      _householdName = household.name;
+      _householdType = household.householdType;
+      _tasksEnabled = household.tasksEnabled;
+      _members = members;
+      _hasLoadedOnce = true;
+      _loadFailed = false;
+      if (householdChanged) _invitationCode = null;
+    });
+    if (householdChanged || refreshInvitation) {
+      unawaited(_loadInvitation(householdId));
+    }
+  }
+
+  Future<void> _loadInvitation(String householdId) async {
+    final previousCode = _invitationCode;
+    try {
+      final invitation = await ref
+          .read(supabaseClientProvider)
+          .from('household_invitations')
+          .select('code')
+          .eq('household_id', householdId)
+          .isFilter('used_at', null)
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle()
+          .timeout(_loadTimeout);
+      if (!mounted ||
+          _householdId != householdId ||
+          _invitationCode != previousCode) {
+        return;
+      }
+      final code = invitation?['code'] as String?;
+      if (code != previousCode) setState(() => _invitationCode = code);
+    } catch (error) {
+      log.w('Could not read active household invitation', error: error);
     }
   }
 
@@ -189,7 +222,7 @@ class _HouseholdSettingsScreenState
             children: [
               if (_householdId != null)
                 _buildCombinedHouseholdCard()
-              else if (!_hasLoadedOnce && _isLoading)
+              else if (!_hasLoadedOnce)
                 const SettingsLoadingCard(height: 220)
               else if (_loadFailed)
                 _buildLoadErrorCard()
@@ -562,17 +595,21 @@ class _HouseholdSettingsScreenState
       await ref
           .read(supabaseClientProvider)
           .from('households')
-          .update({'name': newName}).eq('id', hId);
+          .update({'name': newName})
+          .eq('id', hId)
+          .select('id')
+          .single();
+      if (!mounted) return;
+      ref.invalidate(currentHouseholdProvider);
 
-      if (mounted) {
-        setState(() => _householdName = newName);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(t.settingsHouseholdRenamed),
-            backgroundColor: AppColors.success,
-          ),
-        );
-      }
+      setState(() => _householdName = newName);
+      unawaited(_loadData());
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t.settingsHouseholdRenamed),
+          backgroundColor: AppColors.success,
+        ),
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -21,6 +21,7 @@ import '../../utils/shopping_localization.dart';
 import '../providers/shopping_provider.dart';
 import '../widgets/shopping_icon.dart';
 import '../widgets/shopping_item_sheet.dart';
+import 'supermarket_screen.dart';
 
 // -----------------------------------------------------------------------------
 // ShoppingListScreen - Lista de compras interactiva (Estilo Bring!)
@@ -777,6 +778,31 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                             t.shoppingListTitle,
                             count: pending.length,
                             accentColor: AppColors.primary,
+                          ),
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.lg,
+                              ),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: OutlinedButton.icon(
+                                  icon: const Icon(Icons.shopping_cart_outlined),
+                                  label: Text(t.shoppingSupermarketMode),
+                                  onPressed: () {
+                                    _inputFocus.unfocus();
+                                    Navigator.of(context).push<void>(
+                                      MaterialPageRoute(
+                                        builder: (_) => SupermarketScreen(
+                                          onToggle: _toggleItem,
+                                          startedAt: DateTime.now(),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
                           ),
                           // -- EMPTY STATE / PENDING LIST HEADER ------------------------
                           // Card compacta a propósito: cuando la lista quedó

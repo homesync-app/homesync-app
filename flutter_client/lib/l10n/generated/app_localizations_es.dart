@@ -4834,6 +4834,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get shoppingSearchHint => 'Agregar producto…';
 
   @override
+  String get shoppingSupermarketMode => 'Modo supermercado';
+
+  @override
+  String get shoppingSupermarketEmpty => 'No quedan productos por comprar';
+
+  @override
+  String get shoppingSupermarketBought => 'Comprados en esta visita';
+
+  @override
   String get shoppingListTitle => 'Lista actual';
 
   @override

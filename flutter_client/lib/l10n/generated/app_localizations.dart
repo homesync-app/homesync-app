@@ -7545,6 +7545,24 @@ abstract class AppLocalizations {
   /// **'Agregar producto…'**
   String get shoppingSearchHint;
 
+  /// Title and entry button for the compact checklist used while grocery shopping.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo supermercado'**
+  String get shoppingSupermarketMode;
+
+  /// Empty state when all products on the shopping checklist have been checked off.
+  ///
+  /// In es, this message translates to:
+  /// **'No quedan productos por comprar'**
+  String get shoppingSupermarketEmpty;
+
+  /// Section with products marked purchased since opening grocery mode. Tapping one reopens it.
+  ///
+  /// In es, this message translates to:
+  /// **'Comprados en esta visita'**
+  String get shoppingSupermarketBought;
+
   /// No description provided for @shoppingListTitle.
   ///
   /// In es, this message translates to:

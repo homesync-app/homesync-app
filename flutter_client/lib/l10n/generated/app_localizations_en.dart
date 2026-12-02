@@ -4803,6 +4803,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingSearchHint => 'Add a product…';
 
   @override
+  String get shoppingSupermarketMode => 'Grocery mode';
+
+  @override
+  String get shoppingSupermarketEmpty => 'Nothing left to buy';
+
+  @override
+  String get shoppingSupermarketBought => 'Bought on this trip';
+
+  @override
   String get shoppingListTitle => 'Current list';
 
   @override
