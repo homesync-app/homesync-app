@@ -58,7 +58,7 @@ cd supabase && supabase functions deploy <name> --project-ref tfavamqszdkoeabpyx
 
 ## Distribución / OTA updates (Shorebird)
 
-Shorebird está instalado y configurado (`flutter_client/shorebird.yaml`, app_id: `3da773b5-655d-47c6-8277-5d90b3417d86`).
+Shorebird está configurado (`flutter_client/shorebird.yaml`, app_id: `3da773b5-655d-47c6-8277-5d90b3417d86`).
 
 > **⚠️ Regla de oro (de acá en adelante):** los releases hay que hacerlos **siempre** con `shorebird release android` (NO `flutter build appbundle`). Ese es el único que queda "parcheable" — un `.aab` hecho con `flutter build appbundle` NO lleva el updater de Shorebird adentro y nunca podrá recibir patches OTA. De ahí en más, cambios de Dart/assets (íconos, copy, lógica, UI) van por `shorebird patch android` = OTA, sin tocar la Play Store.
 
@@ -72,6 +72,15 @@ Shorebird está instalado y configurado (`flutter_client/shorebird.yaml`, app_id
   ```
 
 **Regla**: si el cambio es solo Dart (lógica, UI, providers), preferir `shorebird patch` en vez de subir una release completa. Solo hacer release completa si hay cambios en código nativo, permisos, assets o dependencias con código nativo.
+
+**Patch OTA (CI)**: los patches salen de `patch-production.yml`, a mano y sobre `main`; no hace falta tener Shorebird en la
+máquina. `release_version` es la de Shorebird (el `+build` es 100 + número de corrida del deploy, no el de `pubspec.yaml`).
+Primero `dry-run`: si hay cambios nativos o de assets, corta y corresponde una release. `rollback` retira un patch con
+`patch_number`.
+
+```bash
+gh workflow run patch-production.yml --ref main -f release_version=1.5.4+192 -f action=dry-run
+```
 
 **Publicar en Play (CI)**: un push a `main` ya no publica. `deploy-production.yml` se corre a mano sobre `main` confirmando la versión de `pubspec.yaml` sin el `+build`:
 
