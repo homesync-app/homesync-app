@@ -116,6 +116,10 @@ class AppElevation {
 /// - [eyebrow]: tracked uppercase kickers above titles (pair with
 ///   `.toUpperCase()` on the string).
 class AppTypography {
+  /// Explicit because buttons and [AnimatedDefaultTextStyle] replace the
+  /// inherited style instead of merging with it, and fell back to Roboto.
+  static const String _family = 'Outfit';
+
   /// Weight alias for hero sizes. Prefer the [TextStyle] roles below.
   static const FontWeight hero = FontWeight.w900;
 
@@ -123,6 +127,7 @@ class AppTypography {
   static const double heroLetterSpacing = -0.8;
 
   static const TextStyle heroAmount = TextStyle(
+    fontFamily: _family,
     fontSize: 34,
     fontWeight: FontWeight.w900,
     letterSpacing: -0.8,
@@ -130,6 +135,7 @@ class AppTypography {
   );
 
   static const TextStyle screenTitle = TextStyle(
+    fontFamily: _family,
     fontSize: 24,
     fontWeight: FontWeight.w800,
     letterSpacing: -0.5,
@@ -137,6 +143,7 @@ class AppTypography {
   );
 
   static const TextStyle sectionTitle = TextStyle(
+    fontFamily: _family,
     fontSize: 20,
     fontWeight: FontWeight.w800,
     letterSpacing: -0.4,
@@ -144,6 +151,7 @@ class AppTypography {
   );
 
   static const TextStyle cardTitle = TextStyle(
+    fontFamily: _family,
     fontSize: 16,
     fontWeight: FontWeight.w700,
     letterSpacing: -0.2,
@@ -151,24 +159,28 @@ class AppTypography {
   );
 
   static const TextStyle body = TextStyle(
+    fontFamily: _family,
     fontSize: 14,
     fontWeight: FontWeight.w500,
     height: 1.4,
   );
 
   static const TextStyle bodyStrong = TextStyle(
+    fontFamily: _family,
     fontSize: 14,
     fontWeight: FontWeight.w700,
     height: 1.35,
   );
 
   static const TextStyle caption = TextStyle(
+    fontFamily: _family,
     fontSize: 12,
     fontWeight: FontWeight.w600,
     height: 1.35,
   );
 
   static const TextStyle eyebrow = TextStyle(
+    fontFamily: _family,
     fontSize: 11,
     fontWeight: FontWeight.w800,
     letterSpacing: 1.1,

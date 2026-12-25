@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homesync_client/core/providers/core_providers.dart';
-import 'package:homesync_client/core/providers/supabase_provider.dart';
-import 'package:homesync_client/core/services/logger_service.dart';
 import 'package:homesync_client/core/theme/app_colors.dart';
 import 'package:homesync_client/core/theme/app_design_tokens.dart';
 import 'package:homesync_client/core/theme/app_spacing.dart';
@@ -14,12 +12,12 @@ import 'package:homesync_client/features/dashboard/presentation/widgets/activity
 import 'package:homesync_client/features/dashboard/presentation/widgets/debt_settlement_section.dart';
 import 'package:homesync_client/features/dashboard/presentation/widgets/family_balance_card.dart';
 import 'package:homesync_client/features/dashboard/presentation/widgets/family_task_card.dart';
+import 'package:homesync_client/features/dashboard/presentation/widgets/notification_bell.dart';
 import 'package:homesync_client/features/dashboard/presentation/widgets/task_card.dart';
 import 'package:homesync_client/features/expenses/presentation/providers/expense_provider.dart';
 import 'package:homesync_client/features/household/domain/models/household_capabilities.dart';
 import 'package:homesync_client/features/household/domain/models/member.dart';
 import 'package:homesync_client/features/household/presentation/providers/household_providers.dart';
-import 'package:homesync_client/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:homesync_client/features/shopping/presentation/providers/shopping_provider.dart';
 import 'package:homesync_client/features/shopping/presentation/widgets/shopping_icon.dart';
 import 'package:homesync_client/features/shopping/utils/shopping_localization.dart';
@@ -48,38 +46,6 @@ class HomeFriendsView extends ConsumerStatefulWidget {
 
 class _HomeFriendsViewState extends ConsumerState<HomeFriendsView>
     with TaskCompletionFlowMixin<HomeFriendsView> {
-  int _unreadNotificationCount = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadUnreadNotificationCount();
-  }
-
-  Future<void> _loadUnreadNotificationCount() async {
-    try {
-      final userId = ref.read(currentUserIdProvider);
-      if (userId == null || userId.isEmpty) return;
-
-      final data = await ref
-          .read(supabaseClientProvider)
-          .from('notifications')
-          .select('id')
-          .eq('user_id', userId)
-          .eq('is_read', false);
-      final count = (data as List).length;
-      if (mounted && count != _unreadNotificationCount) {
-        setState(() => _unreadNotificationCount = count);
-      }
-    } catch (error, stackTrace) {
-      log.w(
-        'HomeFriendsView failed to load unread notification count',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
@@ -104,10 +70,7 @@ class _HomeFriendsViewState extends ConsumerState<HomeFriendsView>
             .isNotEmpty);
 
     return RefreshIndicator(
-      onRefresh: () async {
-        await widget.onRefresh();
-        _loadUnreadNotificationCount();
-      },
+      onRefresh: widget.onRefresh,
       color: AppColors.primary,
       backgroundColor: theme.surface,
       child: ListView(
@@ -188,67 +151,8 @@ class _HomeFriendsViewState extends ConsumerState<HomeFriendsView>
             ],
           ),
         ),
-        _buildNotificationBadge(theme),
+        const NotificationBell(),
       ],
-    );
-  }
-
-  Widget _buildNotificationBadge(AppThemeColors theme) {
-    return AnimatedPress(
-      semanticLabel: AppLocalizations.of(context).notificationsTitle,
-      onPressed: () async {
-        await Navigator.push(
-          context,
-          MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
-        );
-        _loadUnreadNotificationCount();
-      },
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: theme.surfaceContainer,
-          shape: BoxShape.circle,
-        ),
-        child: Stack(
-          children: [
-            Icon(
-              _unreadNotificationCount > 0
-                  ? Icons.notifications_rounded
-                  : Icons.notifications_outlined,
-              color: _unreadNotificationCount > 0
-                  ? AppColors.primary
-                  : theme.textPrimary,
-              size: 26,
-            ),
-            if (_unreadNotificationCount > 0)
-              Positioned(
-                right: 0,
-                top: 0,
-                child: Container(
-                  padding: const EdgeInsets.all(AppSpacing.xxs),
-                  decoration: const BoxDecoration(
-                    color: AppColors.error,
-                    shape: BoxShape.circle,
-                  ),
-                  constraints:
-                      const BoxConstraints(minWidth: 16, minHeight: 16),
-                  child: Center(
-                    child: Text(
-                      _unreadNotificationCount > 9
-                          ? '9+'
-                          : '$_unreadNotificationCount',
-                      style: AppTypography.caption.copyWith(
-                        fontSize: 8,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
     );
   }
 

@@ -14,6 +14,13 @@ class ServerFailure extends Failure {
   const ServerFailure(super.message);
 }
 
+/// The server rejected an invitation code. [reason] is the `error` returned by
+/// `join_household_by_code`; the UI turns it into localized copy.
+class JoinHouseholdFailure extends ServerFailure {
+  final String? reason;
+  const JoinHouseholdFailure(super.message, {this.reason});
+}
+
 /// Failures from local validation / business rules
 class ValidationFailure extends Failure {
   const ValidationFailure(super.message);

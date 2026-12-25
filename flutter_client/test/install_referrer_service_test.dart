@@ -309,6 +309,29 @@ void main() {
       );
     });
 
+    test('lee el mensaje que comparte la app, aun sin saltos de linea', () {
+      const link = 'https://play.google.com/store/apps/details'
+          '?id=com.blas.homesync&referrer=utm_source%3Dinvite'
+          '%26utm_medium%3Dshare%26utm_content%3DQW34ER';
+      const messages = [
+        '¡Hola!\n\n1. Bajate HomeSync: $link\n'
+            '2. Tocá “Tengo un código” y poné: *QW34ER*',
+        'Hi!\n\n1. Get HomeSync: $link\n'
+            '2. Tap “I have a code” and enter: *QW34ER*',
+        // Algunas apps pierden los asteriscos de la negrita al copiar.
+        'Hi!\n\n1. Get HomeSync: $link\n'
+            '2. Tap “I have a code” and enter: QW34ER',
+      ];
+      for (final message in messages) {
+        for (final pasted in [message, message.replaceAll('\n', '')]) {
+          expect(
+            InstallReferrerService.extractInviteCodeFromText(pasted),
+            'QW34ER',
+          );
+        }
+      }
+    });
+
     test('ignora texto libre sin codigo valido', () {
       expect(
         InstallReferrerService.extractInviteCodeFromText('Hola como estas'),

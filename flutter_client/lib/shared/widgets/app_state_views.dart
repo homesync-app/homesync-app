@@ -278,9 +278,7 @@ class AppEmptyState extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadii.pill),
                     ),
-                    textStyle: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                    ),
+                    textStyle: AppTypography.bodyStrong,
                   ),
                 ),
               ],

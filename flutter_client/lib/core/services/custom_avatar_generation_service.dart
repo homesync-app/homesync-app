@@ -131,7 +131,14 @@ class CustomAvatarGenerationService {
     return avatarUrl;
   }
 
-  Future<void> deleteAvatar({required String avatarId}) async {
+  Future<void> deleteAvatar({required String avatarId}) =>
+      _delete({'avatarId': avatarId});
+
+  /// Borra todos los avatares generados con fotos de esta persona. Se usa al
+  /// eliminar la cuenta: están en un bucket público.
+  Future<void> deleteAllAvatars() => _delete({'all': true});
+
+  Future<void> _delete(Map<String, Object> body) async {
     final accessToken =
         await fa.FirebaseAuth.instance.currentUser?.getIdToken(true);
     if (accessToken == null) {
@@ -144,7 +151,7 @@ class CustomAvatarGenerationService {
     try {
       final response = await _supabase.functions.invoke(
         'delete-custom-avatar',
-        body: {'avatarId': avatarId},
+        body: body,
         headers: {'Authorization': 'Bearer $accessToken'},
       ).timeout(
         const Duration(seconds: 30),

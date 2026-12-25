@@ -392,6 +392,42 @@ Errores como `success: false`:
 
 ---
 
+## remove_household_member_v1
+
+Quita a otra persona del hogar. Reemplaza el DELETE directo, que RLS dejaba sin efecto.
+
+- **Migration**: `supabase/migrations/20261225120000_household_membership_hardening.sql`
+- **Versionado**: ✅ `_v1`
+- **Transaccional**: implicito (plpgsql)
+
+**Inputs**
+
+| nombre | tipo | descripcion |
+|---|---|---|
+| `p_household_id` | uuid | hogar del que se quita |
+| `p_user_id` | uuid | persona a quitar |
+
+**Output**: `{ success, error? }`. `not_allowed` (no es adulto owner/admin, o es uno mismo), `not_member`, `cannot_remove_owner`.
+
+**Tablas afectadas**
+
+| tabla | R/W | nota |
+|---|---|---|
+| `public.household_members` | R + W (delete) | el trigger `trg_ensure_household_has_owner` mantiene un dueño |
+| `public.household_invitations` | W | invalida los codigos abiertos, para que no pueda volver con uno viejo |
+
+**Idempotencia**: si. Un segundo llamado devuelve `not_member` y no cambia nada.
+
+**Providers a invalidar en cliente (tras exito)**
+
+- `householdMembersProvider`
+
+**Cliente**
+
+- `supabase_household_repository.dart` (`removeMember`), desde Ajustes -> Hogar
+
+---
+
 ## get_combined_feed
 
 Feed financiero combinado usado por "Movimientos del hogar".

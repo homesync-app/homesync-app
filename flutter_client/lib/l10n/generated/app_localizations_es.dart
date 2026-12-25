@@ -1997,6 +1997,46 @@ class AppLocalizationsEs extends AppLocalizations {
       'El código debe tener 6 caracteres';
 
   @override
+  String get joinHouseholdLeaveAloneTitle => '¿Borrar tu hogar actual?';
+
+  @override
+  String joinHouseholdLeaveAloneBody(String household) {
+    return 'Sos la única persona en $household. Si te unís a otro hogar, se borran para siempre sus tareas, gastos, listas y metas.';
+  }
+
+  @override
+  String get joinHouseholdLeaveAloneConfirm => 'Borrar y unirme';
+
+  @override
+  String get joinHouseholdLeaveSharedTitle => '¿Salir de tu hogar actual?';
+
+  @override
+  String joinHouseholdLeaveSharedBody(String household) {
+    return 'Vas a salir de $household. Lo que cargaste queda ahí para los demás y no pasa al hogar nuevo.';
+  }
+
+  @override
+  String get joinHouseholdLeaveSharedConfirm => 'Salir y unirme';
+
+  @override
+  String get joinHouseholdLeaveUnknownBody =>
+      'Vas a salir de tu hogar actual. Si sos la única persona ahí, se borran para siempre sus tareas, gastos, listas y metas.';
+
+  @override
+  String get joinHouseholdUnnamed => 'tu hogar';
+
+  @override
+  String get joinHouseholdInvalidCode =>
+      'Ese código no es válido o ya se usó. Pedile uno nuevo a quien te invitó.';
+
+  @override
+  String get joinHouseholdAlreadyMember => 'Ya formás parte de ese hogar.';
+
+  @override
+  String get joinHouseholdFull =>
+      'Ese hogar de pareja ya tiene a sus dos personas.';
+
+  @override
   String get settingsHouseholdRoleUpdated => '✅ Rol actualizado';
 
   @override
@@ -4247,6 +4287,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notificationsTitle => 'Notificaciones';
 
   @override
+  String notificationsUnreadLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Notificaciones, $count sin leer',
+      one: 'Notificaciones, 1 sin leer',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get notificationsMarkAllReadTooltip => 'Marcar todo como leído';
 
   @override
@@ -5432,11 +5483,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourCoupleWelcomeBody =>
-      'Les muestro lo esencial: tareas compartidas, propuestas, momentos especiales y gastos. Corto y al punto.';
+      'Les muestro lo esencial: las tareas, el saldo entre ustedes y los gastos. Corto y al punto.';
 
   @override
   String tourCoupleWelcomeBodyNamed(String partnerName) {
-    return 'Te muestro lo esencial para organizar todo con $partnerName: tareas compartidas, propuestas, momentos especiales y gastos.';
+    return 'Te muestro lo esencial para organizar todo con $partnerName: las tareas, el saldo y los gastos.';
   }
 
   @override
@@ -5467,15 +5518,14 @@ class AppLocalizationsEs extends AppLocalizations {
         'shared':
             'Tienen economía integrada: acá no hay deudas entre ustedes y ven cuánto gastó el hogar este mes.',
         'other':
-            'Acá ven cuánto se deben por gastos compartidos. Con “Equilibrar” pueden saldar las cuentas reales en un toque.',
+            'Acá ven cuánto se deben por gastos compartidos. Cuando le pasás la plata, tocá “Ya pagué” y queda registrado.',
       },
     );
     return '$_temp0';
   }
 
   @override
-  String get tourBalanceBulletSettle =>
-      'Equilibrar → saldar gastos compartidos';
+  String get tourBalanceBulletSettle => 'Ya pagué → saldar gastos compartidos';
 
   @override
   String get tourBalanceBulletMonth => 'Gasto del mes → el pulso de la casa';
@@ -7343,8 +7393,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get avatarPickerCreatingSubtitle => 'Puede tardar unos segundos.';
 
   @override
+  String settingsMemberRemoveError(String name) {
+    return 'No pudimos quitar a $name. Probá de nuevo.';
+  }
+
+  @override
   String settingsMemberRemoved(String name) {
-    return '✅ $name ha sido quitado del hogar';
+    return '$name ya no forma parte del hogar';
   }
 
   @override

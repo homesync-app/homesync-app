@@ -289,7 +289,10 @@ class SupabaseHouseholdRepository
 
         final result = Map<String, dynamic>.from(response);
         if (result['success'] != true) {
-          throw ServerFailure(result['message'] ?? 'Error al unirse al hogar');
+          throw JoinHouseholdFailure(
+            result['message'] as String? ?? 'Error al unirse al hogar',
+            reason: result['error'] as String?,
+          );
         }
         return result;
       },
@@ -310,11 +313,19 @@ class SupabaseHouseholdRepository
           );
         }
 
-        await _client
-            .from(AppConstants.tableHouseholdMembers)
-            .delete()
-            .eq('user_id', userId)
-            .eq('household_id', householdMember['household_id']);
+        // Por RPC: RLS solo deja borrar la membresía propia, y un borrado
+        // directo termina sin error y sin quitar a nadie.
+        final response = await _client.rpc(
+          'remove_household_member_v1',
+          params: {
+            'p_household_id': householdMember['household_id'],
+            'p_user_id': userId,
+          },
+        );
+        final result = Map<String, dynamic>.from(response as Map);
+        if (result['success'] != true) {
+          throw ServerFailure('remove_member_${result['error']}');
+        }
       },
       context: 'SupabaseHouseholdRepository.removeMember',
       isOnline: _isOnline,

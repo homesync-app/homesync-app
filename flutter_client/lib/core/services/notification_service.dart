@@ -19,12 +19,19 @@ class NotificationService {
   final SupabaseClient _supabase;
   RealtimeChannel? _channel;
   NotificationCallback? _onNotification;
+  void Function(String? type)? _onNotificationTap;
   bool _isEnabled = true;
   Future<void>? _firebaseSetupFuture;
   bool _firebaseConfigured = false;
 
-  Future<void> initialize({NotificationCallback? onNotification}) async {
+  /// [onNotificationTap] recibe el `type` de la notificación push que la
+  /// persona tocó, o null si el envío no lo trae.
+  Future<void> initialize({
+    NotificationCallback? onNotification,
+    void Function(String? type)? onNotificationTap,
+  }) async {
     _onNotification = onNotification;
+    _onNotificationTap = onNotificationTap;
 
     final prefs = await SharedPreferences.getInstance();
     _isEnabled = prefs.getBool(kNotificationsEnabledPrefsKey) ?? true;
@@ -152,8 +159,16 @@ class NotificationService {
     });
 
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      log.i('FCM tap from background: ${message.data}');
+      log.i('FCM tap from background');
+      _onNotificationTap?.call(message.data['type'] as String?);
     });
+
+    // App cerrada: el push que la abrió no pasa por onMessageOpenedApp.
+    final initialMessage = await messaging.getInitialMessage();
+    if (initialMessage != null) {
+      log.i('FCM tap from terminated state');
+      _onNotificationTap?.call(initialMessage.data['type'] as String?);
+    }
 
     _firebaseConfigured = true;
     log.i('NotificationService: Firebase Messaging configurado');

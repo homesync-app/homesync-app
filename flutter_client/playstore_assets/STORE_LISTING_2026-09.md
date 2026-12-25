@@ -8,8 +8,8 @@ Reemplaza a `STORE_LISTING_es-AR_v46.md` y `PLAYSTORE_UPLOAD_GUIDE_v46.md` (habl
 |---|---|---|---|
 | Nombre | `listing/es-AR/title.txt` (25) | `listing/en-US/title.txt` (27) | 30 |
 | Descripción corta | `listing/es-AR/short_description.txt` (74) | `listing/en-US/short_description.txt` (76) | 80 |
-| Descripción completa | `listing/es-AR/full_description.txt` (~2470) | `listing/en-US/full_description.txt` (~2490) | 4000 |
-| Novedades | `whatsnew/es-AR/whatsnew.txt` (474) | `whatsnew/en-US/whatsnew.txt` (467) | 500 |
+| Descripción completa | `listing/es-AR/full_description.txt` (~2310) | `listing/en-US/full_description.txt` (~2310) | 4000 |
+| Novedades | `whatsnew/es-AR/whatsnew.txt` (422) | `whatsnew/en-US/whatsnew.txt` (415) | 500 |
 
 Los nombres de archivo siguen el formato de fastlane `supply`, por si más adelante se automatiza la ficha. Las novedades ya las toma el workflow `deploy-production.yml` en cada release.
 
@@ -23,13 +23,13 @@ Orden pensado para que las 3 primeras vendan solas:
 
 | # | Pantalla y estado a preparar | Título es-AR | Título en-US |
 |---|---|---|---|
-| 1 | Pareja → "La semana de ustedes": reparto 9 / 6, lectura por categoría ("Cocina: esta semana lo hizo casi todo Sofi.") y el botón de propuesta | Vean cómo se repartió la semana | See how the week was split |
-| 2 | Inicio en pareja: saldo con "Registrar pago" y 3 o 4 tareas de hoy | La casa, en un vistazo | Your home at a glance |
+| 1 | Tareas en pareja: resumen de la semana con el reparto 9 / 6 y la lista debajo | Vean cómo se repartió la semana | See how the week was split |
+| 2 | Inicio en pareja: saldo con "Ya pagué" y 3 o 4 tareas de hoy | La casa, en un vistazo | Your home at a glance |
 | 3 | Finanzas → Movimientos: 5 o 6 gastos reales del mes con quién pagó | Quién pagó qué, sin hacer cuentas | Who paid what, no mental math |
 | 4 | Tareas: lista con repetición y responsable en cada una | Cada tarea con su responsable | Every chore has an owner |
 | 5 | Formulario de gasto recién escaneado (ticket de súper) | Sacale una foto al ticket | Snap the receipt |
 | 6 | Compras: lista por categorías con 2 o 3 ítems tildados | Una lista para los dos, en vivo | One list, shared live |
-| 7 | Pareja → "Entre ustedes": una propuesta pendiente y una aceptada | Pídanse cosas sin reclamos | Ask without it becoming a fight |
+| 7 | Pareja: un plan para hacer juntos y el álbum | Planes para los dos | Plans for the two of you |
 | 8 | Onboarding → invitar a tu pareja (código visible) | Empiecen en un minuto | Get started in a minute |
 
 Datos de demo: un hogar de prueba con "Sofi" y "Tomi" (nunca datos reales), montos en pesos para es-AR (súper $48.300, luz $21.900, alquiler) y en dólares para en-US. Idioma del teléfono en el idioma de cada juego de capturas. Las capturas de `screenshots/2026-07/` muestran la pestaña Pareja vieja y el selector de tipo de hogar: reemplazarlas.
@@ -48,5 +48,5 @@ Ya aparecen de forma natural en los textos. Repetirlas más es relleno y Play lo
 - [ ] Probar en un teléfono real el onboarding completo: crear hogar, tareas, invitar, y unirse con el código desde una segunda cuenta.
 - [ ] Cargar textos es-AR (idioma principal) y en-US.
 - [ ] Subir 8 capturas por idioma y el feature graphic.
-- [ ] Publicar la versión. **Ojo: cada push a `main` dispara `deploy-production.yml`, que construye con `shorebird release android` y publica directo en producción.** Mergear a `main` solo cuando la prueba en teléfono esté ok.
+- [ ] Publicar la versión a mano con `deploy-production.yml` (ver "Publicar en Play" en `AGENTS.md`), cuando la prueba en teléfono esté ok.
 - [ ] Este cambio conviene como release completa y no como patch OTA: el onboarding es lo primero que ve alguien que recién instala, y un patch de Shorebird recién se aplica en el segundo arranque de la app.

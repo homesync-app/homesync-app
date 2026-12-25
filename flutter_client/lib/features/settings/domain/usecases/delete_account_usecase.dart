@@ -28,6 +28,8 @@ class DeleteAccountResult {
 }
 
 /// Orchestrates full account deletion (Google Play / App Store requirement):
+///   0. Remove the avatars generated from the user's photos. It goes first
+///      because afterwards the server no longer recognizes the user.
 ///   1. Purge the user's data server-side via the `delete_account` RPC.
 ///   2. Delete the real Firebase Auth credential so the account can't log back in.
 ///
@@ -35,12 +37,29 @@ class DeleteAccountResult {
 /// If Firebase demands a recent login, we report [requiresRecentLogin] so the UI
 /// can ask the user to sign in again and retry — the data is already purged.
 class DeleteAccountUseCase {
-  DeleteAccountUseCase(this._repository, this._firebaseAuth);
+  DeleteAccountUseCase(
+    this._repository,
+    this._firebaseAuth, {
+    Future<void> Function()? deleteGeneratedAvatars,
+  }) : _deleteGeneratedAvatars = deleteGeneratedAvatars;
 
   final SettingsRepository _repository;
   final FirebaseAuthService _firebaseAuth;
+  final Future<void> Function()? _deleteGeneratedAvatars;
 
   Future<DeleteAccountResult> execute() async {
+    // 0. Photos-derived media. A failure here must not trap the user in an
+    // account they want gone; log.e leaves a remote trace to clean up by hand.
+    try {
+      await _deleteGeneratedAvatars?.call();
+    } catch (e, stack) {
+      log.e(
+        'Account deletion: generated avatars were not removed',
+        error: e,
+        stackTrace: stack,
+      );
+    }
+
     // 1. Server-side purge + anonymization.
     final Map<String, dynamic> response;
     try {

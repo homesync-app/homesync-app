@@ -21,6 +21,7 @@ import 'package:homesync_client/features/shopping/presentation/providers/shoppin
 import 'package:homesync_client/features/shopping/presentation/widgets/shopping_icon.dart';
 import 'package:homesync_client/features/shopping/utils/shopping_localization.dart';
 import 'package:homesync_client/features/stats/presentation/providers/stats_provider.dart';
+import 'package:homesync_client/features/dashboard/presentation/widgets/notification_bell.dart';
 import 'package:homesync_client/l10n/generated/app_localizations.dart';
 import 'package:homesync_client/shared/widgets/app_feed_entry_motion.dart';
 import 'package:homesync_client/shared/widgets/app_state_views.dart';
@@ -348,7 +349,8 @@ class _HomeFamilyViewState extends ConsumerState<HomeFamilyView> {
             ],
           ),
         ),
-        const SizedBox(width: 12),
+        const NotificationBell(),
+        const SizedBox(width: AppSpacing.xs),
         HomeHeaderAvatar(
           name: currentMember?.displayName,
           avatarUrl: currentMember?.avatarUrl,

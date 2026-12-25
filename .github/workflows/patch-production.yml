@@ -1,0 +1,205 @@
+name: Patch production (Shorebird OTA)
+
+# Actualiza por aire una versión que ya está en Play. Solo para cambios de
+# Dart: si hay cambios nativos o de assets, Shorebird corta y corresponde una
+# release nueva (deploy-production.yml). Siempre manual y desde main:
+#   gh workflow run patch-production.yml --ref main -f release_version=1.5.4+192 -f action=dry-run
+#   gh workflow run patch-production.yml --ref main -f release_version=1.5.4+192 -f action=publish
+#   gh workflow run patch-production.yml --ref main -f release_version=1.5.4+192 -f action=rollback -f patch_number=1
+# release_version es la de Shorebird: el +build lo pone deploy-production.yml
+# (100 + número de corrida), no es el de pubspec.yaml.
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Release a actualizar, con su build (ej. 1.5.4+192)"
+        required: true
+        type: string
+      action:
+        description: "dry-run construye y controla sin publicar"
+        required: true
+        type: choice
+        default: dry-run
+        options: [dry-run, publish, rollback]
+      patch_number:
+        description: "Solo para rollback: número de patch a retirar"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# El mismo grupo que la release: nunca dos publicaciones a la vez.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  RELEASE_VERSION: ${{ inputs.release_version }}
+
+jobs:
+  smoke:
+    name: Pre-Patch Smoke Gate
+    if: inputs.action != 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Confirm target
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "❌ Solo se publica desde main (este run es de $GITHUB_REF)."
+            exit 1
+          fi
+          if ! [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]; then
+            echo "❌ release_version tiene que ser como 1.5.4+192."
+            exit 1
+          fi
+
+      - name: Quality gates
+        run: |
+          python3 scripts/sql_quality_gate.py
+          python3 scripts/ci_guard.py
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Run production smoke checks
+        env:
+          PROD_DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          if [ -z "$PROD_DATABASE_URL" ]; then
+            echo "❌ Falta el secret PROD_DATABASE_URL: sin smoke no se publica."
+            exit 1
+          fi
+          python3 scripts/prod_ops/run_post_deploy_smoke.py --db-url "$PROD_DATABASE_URL"
+
+  patch:
+    name: Build patch (${{ inputs.action }})
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      # La versión de Flutter la toma Shorebird de la release.
+      - name: Setup Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      # Tiene que quedar igual al de deploy-production.yml: Shorebird compara
+      # los dart-define con los de la release y corta si difieren.
+      - name: Create production env file
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          for name in SUPABASE_URL SUPABASE_ANON_KEY FIREBASE_PROJECT_ID \
+            FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_MESSAGING_SENDER_ID \
+            FIREBASE_AUTH_DOMAIN FIREBASE_STORAGE_BUCKET GOOGLE_WEB_CLIENT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "❌ Falta el secret $name."
+              exit 1
+            fi
+          done
+          cat > flutter_client/.env.production <<EOF
+          APP_ENV=production
+          AUTH_MODE=firebase_third_party
+          SUPABASE_URL=${SUPABASE_URL}
+          SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+          FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}
+          FIREBASE_API_KEY=${FIREBASE_API_KEY}
+          FIREBASE_APP_ID=${FIREBASE_APP_ID}
+          FIREBASE_MESSAGING_SENDER_ID=${FIREBASE_MESSAGING_SENDER_ID}
+          FIREBASE_AUTH_DOMAIN=${FIREBASE_AUTH_DOMAIN}
+          FIREBASE_STORAGE_BUCKET=${FIREBASE_STORAGE_BUCKET}
+          GOOGLE_WEB_CLIENT_ID=${GOOGLE_WEB_CLIENT_ID}
+          EOF
+
+      - name: Prepare signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "❌ Falta el secret KEYSTORE_BASE64."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > release.keystore
+          cat > flutter_client/android/key.properties <<EOF
+          storeFile=../../../release.keystore
+          storePassword=${STORE_PASSWORD}
+          keyAlias=${KEY_ALIAS}
+          keyPassword=${STORE_PASSWORD}
+          EOF
+
+      # Sin --allow-native-diffs ni --allow-asset-diffs a propósito: si el
+      # patch no puede llevar todo el cambio, no se publica.
+      - name: Build patch
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          PATCH_ACTION: ${{ inputs.action }}
+        run: |
+          cd flutter_client
+          mode=()
+          if [ "$PATCH_ACTION" = "publish" ]; then
+            mode=(--track=stable)
+          else
+            mode=(--dry-run)
+          fi
+          shorebird patch android \
+            --release-version="$RELEASE_VERSION" \
+            --no-confirm \
+            "${mode[@]}" \
+            -- \
+            --dart-define-from-file=.env.production \
+            --dart-define=APP_ENV=production \
+            --build-number="${RELEASE_VERSION#*+}"
+
+  rollback:
+    name: Roll back patch
+    if: inputs.action == 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Roll back
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          PATCH_NUMBER: ${{ inputs.patch_number }}
+        run: |
+          if ! [[ "$PATCH_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "❌ Para volver atrás hace falta patch_number."
+            exit 1
+          fi
+          cd flutter_client
+          shorebird patches rollback \
+            --release-version "$RELEASE_VERSION" \
+            --patch-number "$PATCH_NUMBER"

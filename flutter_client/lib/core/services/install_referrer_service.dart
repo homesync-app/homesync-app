@@ -207,11 +207,23 @@ class InstallReferrerService {
         trimmed.replaceAll(RegExp('[^A-Za-z0-9]'), '').toUpperCase();
     if (_inviteCodePattern.hasMatch(cleanAlnum)) return cleanAlnum;
 
+    // El mensaje que comparte la app. Un campo de una línea quita los saltos
+    // antes de llegar acá, así que el link queda pegado al "2." del paso
+    // siguiente: por eso el código se corta a los seis caracteres.
+    final sharedMatch = RegExp(r'\*([A-Za-z0-9]{6})\*').firstMatch(trimmed) ??
+        RegExp(
+          r'utm_source(?:=|%3D)invite.*?utm_content(?:=|%3D)([A-Za-z0-9]{6})',
+          caseSensitive: false,
+          dotAll: true,
+        ).firstMatch(trimmed);
+    if (sharedMatch != null) return sharedMatch.group(1)!.toUpperCase();
+
     final fromReferrer = parseInviteCode(trimmed);
     if (fromReferrer != null) return fromReferrer;
 
-    final uriMatch = RegExp(r'(?:https?|homesync)://[^\s]+', caseSensitive: false)
-        .firstMatch(trimmed);
+    final uriMatch =
+        RegExp(r'(?:https?|homesync)://[^\s]+', caseSensitive: false)
+            .firstMatch(trimmed);
     if (uriMatch != null) {
       final parsedUri = Uri.tryParse(uriMatch.group(0)!);
       final fromUri = parseInviteDeepLink(parsedUri);

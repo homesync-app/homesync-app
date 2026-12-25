@@ -11,6 +11,7 @@ import 'package:homesync_client/core/providers/supabase_provider.dart';
 import 'package:homesync_client/features/household/data/repositories/supabase_household_repository.dart';
 import 'package:homesync_client/features/household/domain/models/household_model.dart';
 import 'package:homesync_client/features/household/domain/repositories/household_repository.dart';
+import 'package:homesync_client/features/household/presentation/widgets/join_household_dialog.dart';
 import 'package:homesync_client/features/settings/presentation/screens/household_settings_screen.dart';
 import 'package:homesync_client/l10n/generated/app_localizations.dart';
 import 'package:http/http.dart' as http;
@@ -18,6 +19,9 @@ import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _Households implements HouseholdRepository {
+  _Households({this.alone = false});
+
+  final bool alone;
   String name = 'Sofi & Mati';
 
   @override
@@ -34,12 +38,13 @@ class _Households implements HouseholdRepository {
   }) async {
     expect(householdId, 'home');
     expect(viewerUserId, 'mati');
-    return const Right([
-      {
-        'user_id': 'sofi',
-        'role': 'owner',
-        'users': {'full_name': 'Sofi'}
-      },
+    return Right([
+      if (!alone)
+        {
+          'user_id': 'sofi',
+          'role': 'owner',
+          'users': {'full_name': 'Sofi'}
+        },
       {
         'user_id': 'mati',
         'role': 'member',
@@ -95,6 +100,7 @@ void main() {
     expect(find.text('Sofi & Mati'), findsOneWidget);
     expect(find.text('Sofi'), findsOneWidget);
     expect(find.text('Mati'), findsOneWidget);
+    expect(find.text('Tengo un código'), findsNothing);
 
     repo.name = 'Nuevo nombre';
     await tester.pump(const Duration(seconds: 8));
@@ -103,6 +109,45 @@ void main() {
     expect(invitationReads, 1);
 
     invitation.complete();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(client.dispose);
+  });
+
+  testWidgets('someone alone in their household can use a received code',
+      (tester) async {
+    final client = (await tester.runAsync(() async {
+      return SupabaseClient(
+        'https://example.test',
+        'test-key',
+        accessToken: () async => 'test-token',
+        httpClient: MockClient(
+          (request) async => http.Response('[]', 200, request: request),
+        ),
+      );
+    }))!;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserIdProvider.overrideWithValue('mati'),
+          currentMemberProvider.overrideWithValue(null),
+          householdIdProvider.overrideWith((ref) async => 'home'),
+          householdRepositoryProvider
+              .overrideWithValue(_Households(alone: true)),
+          supabaseClientProvider.overrideWithValue(client),
+        ],
+        child: MaterialApp(
+          locale: const Locale('es'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const HouseholdSettingsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tengo un código'));
+    await tester.pumpAndSettle();
+    expect(find.byType(JoinHouseholdDialog), findsOneWidget);
+
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(client.dispose);
   });

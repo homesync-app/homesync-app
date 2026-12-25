@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:homesync_client/core/services/install_referrer_service.dart';
 import 'package:homesync_client/core/theme/app_colors.dart';
 import 'package:homesync_client/core/theme/app_design_tokens.dart';
 import 'package:homesync_client/core/theme/app_spacing.dart';
 import 'package:homesync_client/core/theme/app_theme_extension.dart';
 import 'package:homesync_client/core/utils/app_haptics.dart';
 import 'package:homesync_client/features/household/presentation/providers/setup_wizard_controller.dart';
+import 'package:homesync_client/features/household/presentation/utils/invite_code_formatter.dart';
 import 'package:homesync_client/l10n/generated/app_localizations.dart';
 
 import '../setup_widgets.dart';
@@ -296,9 +295,7 @@ class _JoinPanel extends StatelessWidget {
                 maxLength: 6,
                 textCapitalization: TextCapitalization.characters,
                 textInputAction: TextInputAction.done,
-                inputFormatters: [
-                  _UpperCaseFormatter(),
-                ],
+                inputFormatters: const [InviteCodeFormatter()],
                 style: AppTypography.sectionTitle.copyWith(
                   letterSpacing: 6,
                   color: theme.textPrimary,
@@ -344,33 +341,6 @@ class _Collapsible extends StatelessWidget {
       alignment: Alignment.topCenter,
       child:
           visible ? child : const SizedBox(width: double.infinity, height: 0),
-    );
-  }
-}
-
-class _UpperCaseFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    if (newValue.text.length > 6) {
-      final extracted =
-          InstallReferrerService.extractInviteCodeFromText(newValue.text);
-      if (extracted != null) {
-        return TextEditingValue(
-          text: extracted,
-          selection: TextSelection.collapsed(offset: extracted.length),
-        );
-      }
-    }
-    final filtered =
-        newValue.text.replaceAll(RegExp('[^A-Za-z0-9]'), '').toUpperCase();
-    final truncated =
-        filtered.length <= 6 ? filtered : filtered.substring(0, 6);
-    return TextEditingValue(
-      text: truncated,
-      selection: TextSelection.collapsed(offset: truncated.length),
     );
   }
 }

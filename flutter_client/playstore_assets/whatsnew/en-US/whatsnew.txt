@@ -1,7 +1,7 @@
-Couple Home and Tasks get new watercolor illustrations, with a shortcut to the weekly calendar.
+If you got a code and already had your own household, you can now join from Settings → Shared home. Before you leave yours, we tell you what happens to your data.
 
-The central (+) button brings expenses, tasks, notes, and plans together. You can also join a household by pasting the full invite.
+Notifications have their own bell on Home, and tapping one takes you to the right place.
 
-Grocery mode shows quantities and lets you check or uncheck items with one tap.
+Recurring payments load on their own each month, so the reminder arrives on time.
 
-Shared Household refreshes while it’s open. Finances makes last month’s summary easier to find and simplifies recurring entries.
+Your partner's invite code now lasts 30 days. We also fixed removing someone from the household.

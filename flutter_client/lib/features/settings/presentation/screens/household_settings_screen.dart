@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homesync_client/core/errors/failures.dart';
 import 'package:homesync_client/core/providers/core_providers.dart';
 import 'package:homesync_client/core/providers/parent_mode_provider.dart';
 import 'package:homesync_client/core/providers/rpc_providers.dart';
@@ -20,6 +21,7 @@ import 'package:homesync_client/features/household/domain/models/member.dart';
 import 'package:homesync_client/features/household/presentation/providers/household_providers.dart';
 import 'package:homesync_client/features/household/presentation/screens/couple_split_strategy_screen.dart';
 import 'package:homesync_client/features/household/presentation/utils/invite_share.dart';
+import 'package:homesync_client/features/household/presentation/widgets/join_household_dialog.dart';
 import 'package:homesync_client/features/settings/presentation/widgets/settings_components.dart';
 import 'package:homesync_client/features/settings/presentation/widgets/settings_household_components.dart';
 import 'package:homesync_client/features/stats/presentation/providers/stats_provider.dart';
@@ -220,9 +222,18 @@ class _HouseholdSettingsScreenState
             ),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
             children: [
-              if (_householdId != null)
-                _buildCombinedHouseholdCard()
-              else if (!_hasLoadedOnce)
+              if (_householdId != null) ...[
+                _buildCombinedHouseholdCard(),
+                // Sola en su hogar: puede que alguien ya la haya invitado al
+                // suyo. En pareja el acceso también está en Inicio.
+                if (_members.length == 1)
+                  Center(
+                    child: TextButton(
+                      onPressed: _showJoinDialog,
+                      child: Text(t.setupStartJoin),
+                    ),
+                  ),
+              ] else if (!_hasLoadedOnce)
                 const SettingsLoadingCard(height: 220)
               else if (_loadFailed)
                 _buildLoadErrorCard()
@@ -317,36 +328,8 @@ class _HouseholdSettingsScreenState
     );
   }
 
-  void _showJoinDialog() {
-    showSettingsJoinHouseholdDialog(
-      context,
-      onJoin: (code) async {
-        try {
-          final result =
-              await ref.read(householdRepositoryProvider).joinHousehold(code);
-
-          return await result.fold(
-            (failure) async => failure.message,
-            (_) async {
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      AppLocalizations.of(context).settingsHouseholdJoinSuccess,
-                    ),
-                    backgroundColor: AppColors.success,
-                  ),
-                );
-                await _loadData();
-              }
-              return null;
-            },
-          );
-        } catch (e) {
-          return e.toString().replaceFirst('Exception: ', '');
-        }
-      },
-    );
+  Future<void> _showJoinDialog() async {
+    if (await showJoinHouseholdFlow(context)) await _loadData();
   }
 
   Widget _buildCombinedHouseholdCard() {
@@ -506,7 +489,15 @@ class _HouseholdSettingsScreenState
     if (confirm == true) {
       setState(() => _isLoading = true);
       try {
-        await ref.read(householdRepositoryProvider).removeMember(userId);
+        final result =
+            await ref.read(householdRepositoryProvider).removeMember(userId);
+        final failure =
+            result.fold<Failure?>((failure) => failure, (_) => null);
+        if (failure != null) throw failure;
+        // Quitar a alguien anula los códigos abiertos: el que está en pantalla
+        // ya no sirve.
+        if (mounted) setState(() => _invitationCode = null);
+        ref.invalidate(householdMembersProvider);
         await _loadData();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -516,11 +507,12 @@ class _HouseholdSettingsScreenState
             ),
           );
         }
-      } catch (e) {
+      } catch (error, stackTrace) {
+        log.e('Remove member failed', error: error, stackTrace: stackTrace);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(t.commonErrorWithDetails('$e')),
+              content: Text(t.settingsMemberRemoveError(name)),
               backgroundColor: AppColors.error,
             ),
           );

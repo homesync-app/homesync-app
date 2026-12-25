@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homesync_client/core/providers/core_providers.dart';
 import 'package:homesync_client/core/providers/supabase_provider.dart';
 import 'package:homesync_client/core/services/app_identity_service.dart';
 import 'package:homesync_client/core/services/logger_service.dart';
@@ -62,6 +63,25 @@ final markAllNotificationsReadUseCaseProvider =
   return MarkAllNotificationsReadUseCase(
     ref.read(notificationRepositoryProvider),
   );
+});
+
+/// Cuántas de las últimas 10 notificaciones están sin leer: alcanza para avisar
+/// que hay algo, y sale de la misma consulta que la bandeja para que el punto
+/// nunca la contradiga. Un error de red no es motivo para mostrar nada raro.
+final unreadNotificationsProvider =
+    FutureProvider.autoDispose<int>((ref) async {
+  final userId = ref.watch(currentUserIdProvider);
+  if (userId == null || userId.isEmpty) return 0;
+  try {
+    final latest =
+        await ref.read(notificationRepositoryProvider).getNotifications(
+              limit: 10,
+            );
+    return latest.where((notification) => !notification.isRead).length;
+  } catch (error) {
+    log.w('Unread notifications count failed', error: error);
+    return 0;
+  }
 });
 
 class NotificationsController extends AsyncNotifier<NotificationsState> {
@@ -154,6 +174,7 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
 
     try {
       await ref.read(markNotificationReadUseCaseProvider).call(notificationId);
+      ref.invalidate(unreadNotificationsProvider);
       if (previous == null) await refresh();
     } catch (error, stackTrace) {
       final latest = state.value;
@@ -205,6 +226,7 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
 
     try {
       await ref.read(markAllNotificationsReadUseCaseProvider).call();
+      ref.invalidate(unreadNotificationsProvider);
       if (previous == null) await refresh();
     } catch (error, stackTrace) {
       final latest = state.value;
