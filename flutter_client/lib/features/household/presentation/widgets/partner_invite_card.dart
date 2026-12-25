@@ -13,6 +13,7 @@ import 'package:homesync_client/features/couple_space/presentation/widgets/coupl
 import 'package:homesync_client/features/household/presentation/providers/household_providers.dart';
 import 'package:homesync_client/features/household/presentation/providers/household_usecase_providers.dart';
 import 'package:homesync_client/features/household/presentation/utils/invite_share.dart';
+import 'package:homesync_client/features/household/presentation/widgets/join_household_dialog.dart';
 import 'package:homesync_client/l10n/generated/app_localizations.dart';
 import 'package:homesync_client/shared/widgets/animated_amount.dart';
 import 'package:homesync_client/shared/widgets/app_snack_bar.dart';
@@ -236,6 +237,7 @@ class _PartnerInviteCardState extends ConsumerState<PartnerInviteCard> {
             t.partnerInviteHint,
             style: AppTypography.caption.copyWith(color: theme.textSecondary),
           ),
+          const _HaveCodeButton(),
         ],
       ),
     );
@@ -301,10 +303,25 @@ class _PartnerInviteCardState extends ConsumerState<PartnerInviteCard> {
               onRetry: _loadCode,
             ),
           ],
+          const _HaveCodeButton(),
         ],
       ),
     );
   }
+}
+
+/// La otra persona ya había creado su hogar y mandó su código: se une al de
+/// ella en vez de invitarla al propio.
+class _HaveCodeButton extends StatelessWidget {
+  const _HaveCodeButton();
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: TextButton(
+          onPressed: () => showJoinHouseholdFlow(context),
+          child: Text(AppLocalizations.of(context).setupStartJoin),
+        ),
+      );
 }
 
 /// El código grande, legible de un vistazo y copiable con un toque.

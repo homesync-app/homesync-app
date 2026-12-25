@@ -3087,6 +3087,72 @@ abstract class AppLocalizations {
   /// **'El código debe tener 6 caracteres'**
   String get settingsHouseholdJoinCodeLength;
 
+  /// Title of the confirmation shown before joining another household when the person is the only member of the current one, which will be deleted.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Borrar tu hogar actual?'**
+  String get joinHouseholdLeaveAloneTitle;
+
+  /// Body of the destructive confirmation. {household} is the current household name.
+  ///
+  /// In es, this message translates to:
+  /// **'Sos la única persona en {household}. Si te unís a otro hogar, se borran para siempre sus tareas, gastos, listas y metas.'**
+  String joinHouseholdLeaveAloneBody(String household);
+
+  /// Destructive confirm button: deletes the current household and joins the other one.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar y unirme'**
+  String get joinHouseholdLeaveAloneConfirm;
+
+  /// Title of the confirmation shown before joining another household when other people stay in the current one.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Salir de tu hogar actual?'**
+  String get joinHouseholdLeaveSharedTitle;
+
+  /// Body of the confirmation when other people stay in the current household.
+  ///
+  /// In es, this message translates to:
+  /// **'Vas a salir de {household}. Lo que cargaste queda ahí para los demás y no pasa al hogar nuevo.'**
+  String joinHouseholdLeaveSharedBody(String household);
+
+  /// Confirm button: leaves the current household and joins the other one.
+  ///
+  /// In es, this message translates to:
+  /// **'Salir y unirme'**
+  String get joinHouseholdLeaveSharedConfirm;
+
+  /// Body of the confirmation when the current household could not be loaded, so it covers both cases.
+  ///
+  /// In es, this message translates to:
+  /// **'Vas a salir de tu hogar actual. Si sos la única persona ahí, se borran para siempre sus tareas, gastos, listas y metas.'**
+  String get joinHouseholdLeaveUnknownBody;
+
+  /// Fallback used inside the join confirmation when the current household has no name.
+  ///
+  /// In es, this message translates to:
+  /// **'tu hogar'**
+  String get joinHouseholdUnnamed;
+
+  /// Error when the invitation code does not exist, expired or was already used.
+  ///
+  /// In es, this message translates to:
+  /// **'Ese código no es válido o ya se usó. Pedile uno nuevo a quien te invitó.'**
+  String get joinHouseholdInvalidCode;
+
+  /// Error when the person already belongs to the household of the code.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya formás parte de ese hogar.'**
+  String get joinHouseholdAlreadyMember;
+
+  /// Error when a couple household already has two members.
+  ///
+  /// In es, this message translates to:
+  /// **'Ese hogar de pareja ya tiene a sus dos personas.'**
+  String get joinHouseholdFull;
+
   /// No description provided for @settingsHouseholdRoleUpdated.
   ///
   /// In es, this message translates to:
@@ -6705,6 +6771,12 @@ abstract class AppLocalizations {
   /// **'Notificaciones'**
   String get notificationsTitle;
 
+  /// Screen reader label of the notifications button when there are unread items.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, one{Notificaciones, 1 sin leer} other{Notificaciones, {count} sin leer}}'**
+  String notificationsUnreadLabel(int count);
+
   /// No description provided for @notificationsMarkAllReadTooltip.
   ///
   /// In es, this message translates to:
@@ -8568,13 +8640,13 @@ abstract class AppLocalizations {
   /// No description provided for @tourCoupleWelcomeBody.
   ///
   /// In es, this message translates to:
-  /// **'Les muestro lo esencial: tareas compartidas, propuestas, momentos especiales y gastos. Corto y al punto.'**
+  /// **'Les muestro lo esencial: las tareas, el saldo entre ustedes y los gastos. Corto y al punto.'**
   String get tourCoupleWelcomeBody;
 
   /// No description provided for @tourCoupleWelcomeBodyNamed.
   ///
   /// In es, this message translates to:
-  /// **'Te muestro lo esencial para organizar todo con {partnerName}: tareas compartidas, propuestas, momentos especiales y gastos.'**
+  /// **'Te muestro lo esencial para organizar todo con {partnerName}: las tareas, el saldo y los gastos.'**
   String tourCoupleWelcomeBodyNamed(String partnerName);
 
   /// No description provided for @tourTasksTitleHas.
@@ -8616,13 +8688,13 @@ abstract class AppLocalizations {
   /// No description provided for @tourBalanceBody.
   ///
   /// In es, this message translates to:
-  /// **'{mode, select, shared{Tienen economía integrada: acá no hay deudas entre ustedes y ven cuánto gastó el hogar este mes.} other{Acá ven cuánto se deben por gastos compartidos. Con “Equilibrar” pueden saldar las cuentas reales en un toque.}}'**
+  /// **'{mode, select, shared{Tienen economía integrada: acá no hay deudas entre ustedes y ven cuánto gastó el hogar este mes.} other{Acá ven cuánto se deben por gastos compartidos. Cuando le pasás la plata, tocá “Ya pagué” y queda registrado.}}'**
   String tourBalanceBody(String mode);
 
   /// No description provided for @tourBalanceBulletSettle.
   ///
   /// In es, this message translates to:
-  /// **'Equilibrar → saldar gastos compartidos'**
+  /// **'Ya pagué → saldar gastos compartidos'**
   String get tourBalanceBulletSettle;
 
   /// No description provided for @tourBalanceBulletMonth.
@@ -11697,10 +11769,16 @@ abstract class AppLocalizations {
   /// **'Puede tardar unos segundos.'**
   String get avatarPickerCreatingSubtitle;
 
+  /// Error when a member could not be removed from the household.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos quitar a {name}. Probá de nuevo.'**
+  String settingsMemberRemoveError(String name);
+
   /// Snackbar confirming a member was removed from the household.
   ///
   /// In es, this message translates to:
-  /// **'✅ {name} ha sido quitado del hogar'**
+  /// **'{name} ya no forma parte del hogar'**
   String settingsMemberRemoved(String name);
 
   /// No description provided for @rewardCategoryTreats.

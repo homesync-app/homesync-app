@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../../core/providers/service_providers.dart';
 import '../../../../core/providers/supabase_provider.dart';
 import '../../../../core/providers/theme_provider.dart';
+import '../../../../core/services/custom_avatar_generation_service.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../auth/data/repositories/supabase_auth_repository.dart';
 import '../../data/repositories/supabase_settings_repository.dart';
@@ -23,7 +24,13 @@ SettingsRepository settingsRepository(Ref ref) {
 DeleteAccountUseCase deleteAccountUseCase(Ref ref) {
   final repository = ref.read(settingsRepositoryProvider);
   final firebaseAuth = ref.read(firebaseAuthServiceProvider);
-  return DeleteAccountUseCase(repository, firebaseAuth);
+  final avatars =
+      CustomAvatarGenerationService(ref.read(supabaseClientProvider));
+  return DeleteAccountUseCase(
+    repository,
+    firebaseAuth,
+    deleteGeneratedAvatars: avatars.deleteAllAvatars,
+  );
 }
 
 /// Preferencia de notificaciones. Lee el estado persistido (misma clave que

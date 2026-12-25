@@ -12,6 +12,7 @@ import 'package:homesync_client/core/utils/app_animations.dart';
 import 'package:homesync_client/features/notifications/domain/entities/app_notification.dart';
 import 'package:homesync_client/features/notifications/presentation/providers/notifications_provider.dart';
 import 'package:homesync_client/features/notifications/presentation/utils/notification_localization.dart';
+import 'package:homesync_client/features/notifications/presentation/utils/notification_navigation.dart';
 import 'package:homesync_client/l10n/generated/app_localizations.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
@@ -209,30 +210,9 @@ class _NotificationCard extends ConsumerWidget {
       currency: ref.watch(currencyProvider),
     );
     return InkWell(
-      onTap: () async {
-        if (notification.isRead) {
-          return;
-        }
-
-        try {
-          await ref
-              .read(notificationsControllerProvider.notifier)
-              .markAsRead(notification.id);
-        } catch (e, stackTrace) {
-          log.e(
-            'Error marking notification as read: $e',
-            error: e,
-            stackTrace: stackTrace,
-          );
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(t.notificationsMarkReadError),
-                backgroundColor: AppColors.error,
-              ),
-            );
-          }
-        }
+      onTap: () {
+        if (!notification.isRead) unawaited(_markAsRead(context, ref));
+        goToNotificationTab(context, ref, notification.type);
       },
       borderRadius: BorderRadius.circular(AppRadii.md),
       child: Container(
@@ -316,6 +296,30 @@ class _NotificationCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _markAsRead(BuildContext context, WidgetRef ref) async {
+    // La pantalla se cierra al navegar: el error se avisa donde haya quedado.
+    final messenger = ScaffoldMessenger.of(context);
+    final errorMessage =
+        AppLocalizations.of(context).notificationsMarkReadError;
+    try {
+      await ref
+          .read(notificationsControllerProvider.notifier)
+          .markAsRead(notification.id);
+    } catch (error, stackTrace) {
+      log.e(
+        'Error marking notification as read: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(errorMessage),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
   }
 }
 

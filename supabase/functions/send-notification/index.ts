@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
     const payload = await req.json()
     // Support both direct calls (from Flutter) and Webhook calls (from SQL)
     // When called from a standard Supabase Webhook, the data is in the 'record' field.
-    const { to_user_id, title, body, record, data } = payload
+    const { to_user_id, title, body, record, data, type } = payload
     const isWebhookCall = Boolean(record)
 
     let callerUserId: string | null = null
@@ -183,7 +183,13 @@ Deno.serve(async (req: Request) => {
     // FCM v1 requires every value in the `data` map to be a string. Coerce
     // here so callers can pass numbers/bools/objects without triggering a
     // blanket INVALID_ARGUMENT that would otherwise look like a bad token.
-    const fcmData = toStringMap(data)
+    //
+    // `type` tells the app which screen to open when the push is tapped.
+    const notificationType = type ?? record?.type
+    const fcmData = toStringMap({
+      ...(notificationType ? { type: notificationType } : {}),
+      ...(data && typeof data === 'object' ? data : {}),
+    })
 
     // 3. Send notifications to all registered tokens
     const fcmResults = await Promise.all(

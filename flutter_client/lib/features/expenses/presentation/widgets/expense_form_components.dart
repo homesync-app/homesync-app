@@ -136,10 +136,9 @@ class ExpenseTypeOption extends StatelessWidget {
         child: Center(
           child: AnimatedDefaultTextStyle(
             duration: const Duration(milliseconds: 200),
-            style: TextStyle(
+            style: AppTypography.cardTitle.copyWith(
               color: isSelected ? Colors.white : theme.textSecondary,
               fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
-              fontSize: 16,
               letterSpacing: isSelected ? -0.2 : 0,
             ),
             child: Text(label),

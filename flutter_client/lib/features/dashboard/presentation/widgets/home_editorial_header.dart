@@ -3,6 +3,7 @@ import 'package:homesync_client/core/theme/app_design_tokens.dart';
 import 'package:homesync_client/core/theme/app_spacing.dart';
 import 'package:homesync_client/core/theme/app_theme_extension.dart';
 import 'package:homesync_client/core/utils/app_animations.dart';
+import 'package:homesync_client/features/dashboard/presentation/widgets/notification_bell.dart';
 import 'package:homesync_client/l10n/generated/app_localizations.dart';
 import 'package:intl/intl.dart';
 
@@ -74,7 +75,8 @@ class HomeEditorialHeader extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: AppSpacing.sm),
+        const NotificationBell(),
+        const SizedBox(width: AppSpacing.xs),
         trailing,
       ],
     );

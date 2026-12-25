@@ -1546,6 +1546,17 @@
   "settingsHouseholdWhatsAppFallback": "Couldn't open WhatsApp. Code copied.",
   "settingsHouseholdJoinSuccess": "You've joined the household!",
   "settingsHouseholdJoinCodeLength": "The code must be 6 characters long",
+  "joinHouseholdLeaveAloneTitle": "Delete your current household?",
+  "joinHouseholdLeaveAloneBody": "You're the only person in {household}. If you join another household, its tasks, expenses, lists and goals are deleted forever.",
+  "joinHouseholdLeaveAloneConfirm": "Delete and join",
+  "joinHouseholdLeaveSharedTitle": "Leave your current household?",
+  "joinHouseholdLeaveSharedBody": "You're about to leave {household}. What you added stays there for the others and won't move to the new household.",
+  "joinHouseholdLeaveSharedConfirm": "Leave and join",
+  "joinHouseholdLeaveUnknownBody": "You're about to leave your current household. If you're the only person there, its tasks, expenses, lists and goals are deleted forever.",
+  "joinHouseholdUnnamed": "your household",
+  "joinHouseholdInvalidCode": "That code isn't valid or was already used. Ask whoever invited you for a new one.",
+  "joinHouseholdAlreadyMember": "You're already part of that household.",
+  "joinHouseholdFull": "That couple household already has its two people.",
   "settingsHouseholdRoleUpdated": "✅ Role updated",
   "settingsHouseholdRenamed": "✅ Home renamed",
   "settingsHouseholdTasksEnabledSnack": "✅ Household tasks enabled",
@@ -2856,6 +2867,7 @@
   "expensesFormIncomeCategoryInvestment": "Investment return",
   "expensesFormIncomeCategoryOtherIncome": "Other income",
   "notificationsTitle": "Notifications",
+  "notificationsUnreadLabel": "{count, plural, one{Notifications, 1 unread} other{Notifications, {count} unread}}",
   "notificationsMarkAllReadTooltip": "Mark all as read",
   "notificationsEmptyTitle": "No notifications",
   "notificationsEmptySubtitle": "You're all caught up",
@@ -3432,8 +3444,8 @@
   "tourFinaleTitle": "All set!",
   "tourFinaleCta": "Start using",
   "tourCoupleWelcomeTitle": "Your home, in 30 seconds",
-  "tourCoupleWelcomeBody": "A quick look at the essentials: shared tasks, proposals, special moments and expenses.",
-  "tourCoupleWelcomeBodyNamed": "A quick look at the essentials to organize everything with {partnerName}: shared tasks, proposals, special moments and expenses.",
+  "tourCoupleWelcomeBody": "A quick look at the essentials: chores, the balance between you and expenses.",
+  "tourCoupleWelcomeBodyNamed": "A quick look at the essentials to organize everything with {partnerName}: chores, the balance and expenses.",
   "@tourCoupleWelcomeBodyNamed": {
     "placeholders": {
       "partnerName": {
@@ -3447,7 +3459,7 @@
   "tourTasksBodyEmpty": "Your daily tasks will live here. Schedule the first one now and watch it appear — or keep the tour going and do it later.",
   "tourTasksCtaCreate": "Schedule a task",
   "tourBalanceTitle": "The home's pulse",
-  "tourBalanceBody": "{mode, select, shared{You have integrated finances: there are no debts between you here, and you can see what the household spent this month.} other{Here you see what you owe each other for shared expenses. “Settle” squares up real expenses in one tap.}}",
+  "tourBalanceBody": "{mode, select, shared{You have integrated finances: there are no debts between you here, and you can see what the household spent this month.} other{Here you see what you owe each other for shared expenses. Once you've sent the money, tap “I paid” to record it.}}",
   "@tourBalanceBody": {
     "placeholders": {
       "mode": {
@@ -3455,7 +3467,7 @@
       }
     }
   },
-  "tourBalanceBulletSettle": "Settle → square up shared expenses",
+  "tourBalanceBulletSettle": "I paid → square up shared expenses",
   "tourBalanceBulletMonth": "Monthly spend → the home's pulse",
   "tourBalanceBulletXp": "XP → for the weekly duel",
   "tourBalanceBulletCoins": "Coins → to redeem rewards",
@@ -4470,7 +4482,8 @@
   "avatarPickerChooseFromGallery": "Choose from gallery",
   "avatarPickerCreatingTitle": "Creating your avatar...",
   "avatarPickerCreatingSubtitle": "It may take a few seconds.",
-  "settingsMemberRemoved": "✅ {name} has been removed from the household",
+  "settingsMemberRemoveError": "We couldn't remove {name}. Please try again.",
+  "settingsMemberRemoved": "{name} is no longer part of the household",
   "rewardCategoryTreats": "Treats",
   "rewardCategoryMoments": "Moments",
   "rewardCategoryPerks": "Perks",

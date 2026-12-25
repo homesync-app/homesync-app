@@ -72,8 +72,11 @@ Deno.serve(async (req: Request) => {
     }
 
     const body = await req.json();
+    // `all` clears every generated avatar: account deletion must not leave
+    // portraits behind in a public bucket.
+    const deleteAll = (body as { all?: boolean }).all === true;
     const avatarId = (body as { avatarId?: string }).avatarId?.trim();
-    if (!avatarId) {
+    if (!avatarId && !deleteAll) {
       return new Response(JSON.stringify({ error: "avatarId_required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -96,6 +99,32 @@ Deno.serve(async (req: Request) => {
       console.error("User lookup failed:", userError);
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (deleteAll) {
+      const { data: files, error: listError } = await supabase.storage
+        .from(BUCKET)
+        .list(userRow.id, { limit: 1000 });
+      const paths = (files ?? []).map((file) => `${userRow.id}/${file.name}`);
+      const { error: removeError } = listError || paths.length === 0
+        ? { error: listError }
+        : await supabase.storage.from(BUCKET).remove(paths);
+      const { error: rowsError } = removeError
+        ? { error: removeError }
+        : await supabase
+          .from("custom_avatar_generations")
+          .delete()
+          .eq("user_id", userRow.id);
+      if (rowsError) {
+        console.error("Custom avatars bulk delete failed:", rowsError);
+        return new Response(JSON.stringify({ error: "delete_failed" }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ ok: true, deleted: paths.length }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

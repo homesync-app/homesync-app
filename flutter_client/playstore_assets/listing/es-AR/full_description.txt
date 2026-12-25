@@ -1,7 +1,7 @@
 HomeSync es para que la casa sea pareja. Las tareas, la plata y las compras quedan repartidas entre los dos y a la vista, sin planillas y sin llevar la cuenta de cabeza.
 
 LA SEMANA DE USTEDES
-Una pestaña para mirar la semana juntos: cuántas tareas hizo cada uno, qué quedó cargado de un solo lado y una propuesta concreta para emparejarlo, como "¿Nos turnamos con la cocina?". No hay ranking ni ganadores: es una lectura de la semana, no un reproche.
+En Tareas ven cuántas hizo cada uno en la semana. No hay ranking ni ganadores: es una lectura de cómo viene la casa, no un reproche.
 
 TAREAS DE LA CASA
 • Arrancás con tareas sugeridas y en un minuto el hogar está andando.
@@ -20,7 +20,7 @@ LISTA DE COMPRAS
 Una lista compartida y ordenada por categorías. Lo que agrega uno, el otro lo ve al instante en el súper.
 
 ENTRE USTEDES
-Pídanse cosas sin que suene a reclamo: una propuesta se acepta, se deja para más adelante o se charla. Y cuando quieras, dejale una nota: la encuentra en un sobre la próxima vez que abre la app.
+Dejale una nota: la encuentra en un sobre la próxima vez que abre la app. Y cuando tengan ganas, elijan un plan para hacer juntos y vayan armando su álbum.
 
 EMPEZAR LLEVA UN MINUTO
 Creá el hogar, elegí las primeras tareas y mandale el código a tu pareja por WhatsApp. Baja la app, toca "Tengo un código" y ya están los dos.

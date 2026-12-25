@@ -227,6 +227,15 @@ dart run arb_translate
 - Riverpod `^3.4.2` como mínimo: con 3.3.2, leer un provider desactualizado dentro de `build`
   tiraba "setState() or markNeedsBuild() called during build" (MainScreen y HomeCoupleView en
   1.2.3). Lo cubre `test/riverpod_build_flush_regression_test.dart`, que falla con 3.3.2.
+- Membresía: se entra a un hogar solo por `join_household_by_code` o creándolo, y se saca a alguien
+  con `remove_household_member_v1`. No hay INSERT directo en `household_members`, y un DELETE directo
+  solo alcanza la fila propia (con otra persona afecta 0 filas sin dar error). Unirse borra el hogar
+  anterior si queda vacío: en la UI usar siempre `showJoinHouseholdFlow`, que lo avisa.
+- Código de invitación pegado: un `TextField` de una línea quita los saltos antes de los
+  `inputFormatters`, así que el link queda pegado al texto siguiente. Si cambia
+  `invitationShareMessage`, actualizar el test de `extractInviteCodeFromText`.
+- Notificaciones: un tipo nuevo se suma en `mainTabForNotification` para que tocarla lleve a su
+  pestaña. `send-notification` manda ese tipo en `data.type`.
 - Accesibilidad: `AnimatedPress` ya es un botón para el lector de pantalla (rol, habilitado,
   `selected`, `semanticLabel` para íconos sin texto). No envolverlo en otro `Semantics(button:)`
   ni en un `Tooltip`: quedan fuera de su nodo. Para chips, pestañas y opciones con

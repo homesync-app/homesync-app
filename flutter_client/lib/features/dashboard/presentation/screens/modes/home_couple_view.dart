@@ -28,6 +28,7 @@ import 'package:homesync_client/features/onboarding/presentation/providers/tour_
 import 'package:homesync_client/features/tasks/domain/models/task_model.dart';
 import 'package:homesync_client/features/tasks/presentation/providers/task_provider.dart';
 import 'package:homesync_client/features/tasks/presentation/widgets/task_completion_flow_mixin.dart';
+import 'package:homesync_client/features/dashboard/presentation/widgets/notification_bell.dart';
 import 'package:homesync_client/l10n/generated/app_localizations.dart';
 import 'package:homesync_client/shared/widgets/app_feed_entry_motion.dart';
 import 'package:homesync_client/shared/widgets/app_state_views.dart';
@@ -189,6 +190,7 @@ class _HomeCoupleViewState extends ConsumerState<HomeCoupleView>
                 style: AppTypography.cardTitle,
               ),
             ),
+            const NotificationBell(),
             IconButton(
               onPressed: widget.onAvatarTap,
               tooltip: t.settingsAppBarTitle,

@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homesync_client/core/errors/failures.dart';
 import 'package:homesync_client/core/providers/core_providers.dart';
 import 'package:homesync_client/core/providers/supabase_provider.dart';
 import 'package:homesync_client/core/services/install_referrer_service.dart';
@@ -23,6 +24,7 @@ import 'package:homesync_client/features/household/presentation/providers/househ
 import 'package:homesync_client/features/household/presentation/providers/household_usecase_providers.dart';
 import 'package:homesync_client/features/household/presentation/providers/setup_wizard_controller.dart';
 import 'package:homesync_client/features/household/presentation/utils/invite_share.dart';
+import 'package:homesync_client/features/household/presentation/widgets/join_household_dialog.dart';
 import 'package:homesync_client/l10n/generated/app_localizations.dart';
 import 'package:homesync_client/shared/widgets/app_snack_bar.dart';
 import 'package:homesync_client/shared/widgets/user_avatar.dart';
@@ -409,15 +411,12 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
 
     try {
       final result = await ref.read(joinHouseholdUseCaseProvider).call(code);
-      final joined = result.fold(
-        (failure) {
-          log.w('SetupScreen._handleJoin rejected code: ${failure.message}');
-          return false;
-        },
-        (_) => true,
-      );
-      if (!joined) {
-        if (mounted) _wizard.setJoinError(t.setupJoinHouseholdError);
+      final failure = result.fold<Failure?>((failure) => failure, (_) => null);
+      if (failure != null) {
+        log.w('SetupScreen._handleJoin rejected code: ${failure.message}');
+        if (mounted) {
+          _wizard.setJoinError(joinHouseholdErrorMessage(t, failure));
+        }
         return;
       }
 

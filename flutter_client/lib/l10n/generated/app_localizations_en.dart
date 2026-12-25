@@ -1990,6 +1990,47 @@ class AppLocalizationsEn extends AppLocalizations {
       'The code must be 6 characters long';
 
   @override
+  String get joinHouseholdLeaveAloneTitle => 'Delete your current household?';
+
+  @override
+  String joinHouseholdLeaveAloneBody(String household) {
+    return 'You\'re the only person in $household. If you join another household, its tasks, expenses, lists and goals are deleted forever.';
+  }
+
+  @override
+  String get joinHouseholdLeaveAloneConfirm => 'Delete and join';
+
+  @override
+  String get joinHouseholdLeaveSharedTitle => 'Leave your current household?';
+
+  @override
+  String joinHouseholdLeaveSharedBody(String household) {
+    return 'You\'re about to leave $household. What you added stays there for the others and won\'t move to the new household.';
+  }
+
+  @override
+  String get joinHouseholdLeaveSharedConfirm => 'Leave and join';
+
+  @override
+  String get joinHouseholdLeaveUnknownBody =>
+      'You\'re about to leave your current household. If you\'re the only person there, its tasks, expenses, lists and goals are deleted forever.';
+
+  @override
+  String get joinHouseholdUnnamed => 'your household';
+
+  @override
+  String get joinHouseholdInvalidCode =>
+      'That code isn\'t valid or was already used. Ask whoever invited you for a new one.';
+
+  @override
+  String get joinHouseholdAlreadyMember =>
+      'You\'re already part of that household.';
+
+  @override
+  String get joinHouseholdFull =>
+      'That couple household already has its two people.';
+
+  @override
   String get settingsHouseholdRoleUpdated => '✅ Role updated';
 
   @override
@@ -4220,6 +4261,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsTitle => 'Notifications';
 
   @override
+  String notificationsUnreadLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Notifications, $count unread',
+      one: 'Notifications, 1 unread',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get notificationsMarkAllReadTooltip => 'Mark all as read';
 
   @override
@@ -5398,11 +5450,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourCoupleWelcomeBody =>
-      'A quick look at the essentials: shared tasks, proposals, special moments and expenses.';
+      'A quick look at the essentials: chores, the balance between you and expenses.';
 
   @override
   String tourCoupleWelcomeBodyNamed(String partnerName) {
-    return 'A quick look at the essentials to organize everything with $partnerName: shared tasks, proposals, special moments and expenses.';
+    return 'A quick look at the essentials to organize everything with $partnerName: chores, the balance and expenses.';
   }
 
   @override
@@ -5433,14 +5485,14 @@ class AppLocalizationsEn extends AppLocalizations {
         'shared':
             'You have integrated finances: there are no debts between you here, and you can see what the household spent this month.',
         'other':
-            'Here you see what you owe each other for shared expenses. “Settle” squares up real expenses in one tap.',
+            'Here you see what you owe each other for shared expenses. Once you\'ve sent the money, tap “I paid” to record it.',
       },
     );
     return '$_temp0';
   }
 
   @override
-  String get tourBalanceBulletSettle => 'Settle → square up shared expenses';
+  String get tourBalanceBulletSettle => 'I paid → square up shared expenses';
 
   @override
   String get tourBalanceBulletMonth => 'Monthly spend → the home\'s pulse';
@@ -7300,8 +7352,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get avatarPickerCreatingSubtitle => 'It may take a few seconds.';
 
   @override
+  String settingsMemberRemoveError(String name) {
+    return 'We couldn\'t remove $name. Please try again.';
+  }
+
+  @override
   String settingsMemberRemoved(String name) {
-    return '✅ $name has been removed from the household';
+    return '$name is no longer part of the household';
   }
 
   @override

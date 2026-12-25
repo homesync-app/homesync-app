@@ -31,7 +31,9 @@ import 'package:homesync_client/features/household/domain/models/household_capab
 import 'package:homesync_client/features/household/domain/models/member.dart';
 import 'package:homesync_client/features/household/presentation/screens/member_onboarding_screen.dart';
 import 'package:homesync_client/features/household/presentation/screens/setup_screen.dart';
+import 'package:homesync_client/features/notifications/presentation/providers/notifications_provider.dart';
 import 'package:homesync_client/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:homesync_client/features/notifications/presentation/utils/notification_navigation.dart';
 import 'package:homesync_client/features/onboarding/domain/coachmark_step.dart';
 import 'package:homesync_client/features/onboarding/presentation/providers/tour_target_keys.dart';
 import 'package:homesync_client/features/onboarding/presentation/widgets/coachmark_overlay.dart';
@@ -202,9 +204,32 @@ class _MainScreenState extends ConsumerState<MainScreen>
           ref.invalidate(expenseBalancesProvider);
           ref.invalidate(recentActivityProvider);
           ref.invalidate(expenseControllerProvider);
+          ref.invalidate(unreadNotificationsProvider);
         }
       },
+      onNotificationTap: _openFromPush,
     );
+  }
+
+  Future<void> _openFromPush(String? type) async {
+    // Con la app recién abierta todavía no se sabe qué pestañas ve esta
+    // persona. Si no carga, se usa lo que haya.
+    try {
+      await (
+        ref.read(currentHouseholdProvider.future),
+        ref.read(householdMembersProvider.future),
+      ).wait.timeout(const Duration(seconds: 5));
+    } catch (error) {
+      log.w('Push navigation without household data', error: error);
+    }
+    if (!mounted) return;
+    unawaited(
+      ref.read(analyticsServiceProvider).trackDashboardAction(
+            action: 'open_push_${type ?? 'unknown'}',
+            source: 'push',
+          ),
+    );
+    if (!goToNotificationTab(context, ref, type)) _goToNotifications(context);
   }
 
   // ── Setup checks ──────────────────────────────────────────────────────────
@@ -272,6 +297,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
   void _refreshRealtimeBackedData() {
     ref.read(tasksProvider.notifier).silentRefresh();
     ref.invalidate(recentActivityProvider);
+    ref.invalidate(unreadNotificationsProvider);
 
     final caps = ref.read(householdCapabilitiesProvider);
     final householdId = ref.read(householdIdProvider).value;

@@ -1546,6 +1546,60 @@
   "settingsHouseholdWhatsAppFallback": "No se pudo abrir WhatsApp. Código copiado.",
   "settingsHouseholdJoinSuccess": "Te uniste al hogar exitosamente",
   "settingsHouseholdJoinCodeLength": "El código debe tener 6 caracteres",
+  "joinHouseholdLeaveAloneTitle": "¿Borrar tu hogar actual?",
+  "@joinHouseholdLeaveAloneTitle": {
+    "description": "Title of the confirmation shown before joining another household when the person is the only member of the current one, which will be deleted."
+  },
+  "joinHouseholdLeaveAloneBody": "Sos la única persona en {household}. Si te unís a otro hogar, se borran para siempre sus tareas, gastos, listas y metas.",
+  "@joinHouseholdLeaveAloneBody": {
+    "description": "Body of the destructive confirmation. {household} is the current household name.",
+    "placeholders": {
+      "household": {
+        "type": "String"
+      }
+    }
+  },
+  "joinHouseholdLeaveAloneConfirm": "Borrar y unirme",
+  "@joinHouseholdLeaveAloneConfirm": {
+    "description": "Destructive confirm button: deletes the current household and joins the other one."
+  },
+  "joinHouseholdLeaveSharedTitle": "¿Salir de tu hogar actual?",
+  "@joinHouseholdLeaveSharedTitle": {
+    "description": "Title of the confirmation shown before joining another household when other people stay in the current one."
+  },
+  "joinHouseholdLeaveSharedBody": "Vas a salir de {household}. Lo que cargaste queda ahí para los demás y no pasa al hogar nuevo.",
+  "@joinHouseholdLeaveSharedBody": {
+    "description": "Body of the confirmation when other people stay in the current household.",
+    "placeholders": {
+      "household": {
+        "type": "String"
+      }
+    }
+  },
+  "joinHouseholdLeaveSharedConfirm": "Salir y unirme",
+  "@joinHouseholdLeaveSharedConfirm": {
+    "description": "Confirm button: leaves the current household and joins the other one."
+  },
+  "joinHouseholdLeaveUnknownBody": "Vas a salir de tu hogar actual. Si sos la única persona ahí, se borran para siempre sus tareas, gastos, listas y metas.",
+  "@joinHouseholdLeaveUnknownBody": {
+    "description": "Body of the confirmation when the current household could not be loaded, so it covers both cases."
+  },
+  "joinHouseholdUnnamed": "tu hogar",
+  "@joinHouseholdUnnamed": {
+    "description": "Fallback used inside the join confirmation when the current household has no name."
+  },
+  "joinHouseholdInvalidCode": "Ese código no es válido o ya se usó. Pedile uno nuevo a quien te invitó.",
+  "@joinHouseholdInvalidCode": {
+    "description": "Error when the invitation code does not exist, expired or was already used."
+  },
+  "joinHouseholdAlreadyMember": "Ya formás parte de ese hogar.",
+  "@joinHouseholdAlreadyMember": {
+    "description": "Error when the person already belongs to the household of the code."
+  },
+  "joinHouseholdFull": "Ese hogar de pareja ya tiene a sus dos personas.",
+  "@joinHouseholdFull": {
+    "description": "Error when a couple household already has two members."
+  },
   "settingsHouseholdRoleUpdated": "✅ Rol actualizado",
   "settingsHouseholdRenamed": "✅ Hogar renombrado",
   "settingsHouseholdTasksEnabledSnack": "✅ Tareas del hogar activadas",
@@ -2888,6 +2942,15 @@
   "expensesFormIncomeCategoryInvestment": "Rendimiento",
   "expensesFormIncomeCategoryOtherIncome": "Otros ingresos",
   "notificationsTitle": "Notificaciones",
+  "notificationsUnreadLabel": "{count, plural, one{Notificaciones, 1 sin leer} other{Notificaciones, {count} sin leer}}",
+  "@notificationsUnreadLabel": {
+    "description": "Screen reader label of the notifications button when there are unread items.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "notificationsMarkAllReadTooltip": "Marcar todo como leído",
   "notificationsEmptyTitle": "Sin notificaciones",
   "notificationsEmptySubtitle": "Estás al día",
@@ -3542,8 +3605,8 @@
   "tourFinaleTitle": "¡Listo!",
   "tourFinaleCta": "Empezar a usar",
   "tourCoupleWelcomeTitle": "Su hogar, en 30 segundos",
-  "tourCoupleWelcomeBody": "Les muestro lo esencial: tareas compartidas, propuestas, momentos especiales y gastos. Corto y al punto.",
-  "tourCoupleWelcomeBodyNamed": "Te muestro lo esencial para organizar todo con {partnerName}: tareas compartidas, propuestas, momentos especiales y gastos.",
+  "tourCoupleWelcomeBody": "Les muestro lo esencial: las tareas, el saldo entre ustedes y los gastos. Corto y al punto.",
+  "tourCoupleWelcomeBodyNamed": "Te muestro lo esencial para organizar todo con {partnerName}: las tareas, el saldo y los gastos.",
   "@tourCoupleWelcomeBodyNamed": {
     "placeholders": {
       "partnerName": {
@@ -3557,7 +3620,7 @@
   "tourTasksBodyEmpty": "Acá van a vivir las tareas del día. Programá la primera ahora y vela aparecer — o seguí el recorrido y lo hacés después.",
   "tourTasksCtaCreate": "Programar una tarea",
   "tourBalanceTitle": "El pulso del hogar",
-  "tourBalanceBody": "{mode, select, shared{Tienen economía integrada: acá no hay deudas entre ustedes y ven cuánto gastó el hogar este mes.} other{Acá ven cuánto se deben por gastos compartidos. Con “Equilibrar” pueden saldar las cuentas reales en un toque.}}",
+  "tourBalanceBody": "{mode, select, shared{Tienen economía integrada: acá no hay deudas entre ustedes y ven cuánto gastó el hogar este mes.} other{Acá ven cuánto se deben por gastos compartidos. Cuando le pasás la plata, tocá “Ya pagué” y queda registrado.}}",
   "@tourBalanceBody": {
     "placeholders": {
       "mode": {
@@ -3565,7 +3628,7 @@
       }
     }
   },
-  "tourBalanceBulletSettle": "Equilibrar → saldar gastos compartidos",
+  "tourBalanceBulletSettle": "Ya pagué → saldar gastos compartidos",
   "tourBalanceBulletMonth": "Gasto del mes → el pulso de la casa",
   "tourBalanceBulletXp": "XP → para el duelo semanal",
   "tourBalanceBulletCoins": "Monedas → para canjear recompensas",
@@ -5182,7 +5245,16 @@
   "@avatarPickerCreatingSubtitle": {
     "description": "Loading dialog subtitle while generating a custom avatar."
   },
-  "settingsMemberRemoved": "✅ {name} ha sido quitado del hogar",
+  "settingsMemberRemoveError": "No pudimos quitar a {name}. Probá de nuevo.",
+  "@settingsMemberRemoveError": {
+    "description": "Error when a member could not be removed from the household.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsMemberRemoved": "{name} ya no forma parte del hogar",
   "@settingsMemberRemoved": {
     "description": "Snackbar confirming a member was removed from the household.",
     "placeholders": {
