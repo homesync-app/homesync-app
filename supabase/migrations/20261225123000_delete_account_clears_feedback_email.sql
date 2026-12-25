@@ -46,15 +46,15 @@ BEGIN
   DELETE FROM public.user_fcm_tokens WHERE user_id = v_user_id;
 
   -- Los comentarios enviados guardan el correo. El texto se conserva sin nada
-  -- que lo una a la persona.
+  -- que lo una a la persona. En user_feedback, user_id es text.
   UPDATE public.user_feedback_responses
   SET recipient_email = 'deleted@homesync.deleted'
   WHERE feedback_id IN (
-    SELECT id FROM public.user_feedback WHERE user_id = v_user_id
+    SELECT id FROM public.user_feedback WHERE user_id = v_user_id::text
   );
   UPDATE public.user_feedback
   SET email = NULL, user_id = NULL
-  WHERE user_id = v_user_id;
+  WHERE user_id = v_user_id::text;
 
   DELETE FROM public.household_invitations
   WHERE created_by = v_user_id OR used_by = v_user_id;
