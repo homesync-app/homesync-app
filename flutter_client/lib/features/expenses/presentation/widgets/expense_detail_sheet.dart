@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homesync_client/core/providers/core_providers.dart';
 import 'package:homesync_client/core/providers/currency_provider.dart';
 import 'package:homesync_client/core/services/logger_service.dart';
 import 'package:homesync_client/core/theme/app_colors.dart';
@@ -11,6 +12,7 @@ import 'package:homesync_client/core/utils/app_animations.dart';
 import 'package:homesync_client/features/expenses/domain/models/expense_model.dart';
 import 'package:homesync_client/features/expenses/presentation/providers/expense_detail_cache.dart';
 import 'package:homesync_client/features/expenses/presentation/providers/expense_provider.dart';
+import 'package:homesync_client/features/expenses/presentation/utils/expense_actions.dart';
 import 'package:homesync_client/features/expenses/presentation/utils/finance_localization.dart';
 import 'package:homesync_client/features/expenses/presentation/widgets/expense_form_sheet.dart';
 import 'package:homesync_client/features/household/domain/models/member.dart';
@@ -46,6 +48,9 @@ class _ExpenseDetailSheetContentState
     extends ConsumerState<_ExpenseDetailSheetContent> {
   late ExpenseModel _expense;
   bool _isRefreshingDetails = false;
+  // Editar con datos parciales borraría lo que todavía no llegó (nota,
+  // reparto), así que se habilita recién con la fila completa.
+  late bool _hasFullDetails = widget.initialExpense.createdById != null;
 
   @override
   void initState() {
@@ -79,12 +84,13 @@ class _ExpenseDetailSheetContentState
             .w('Expense detail fallback kept partial data: ${failure.message}'),
         (fullData) {
           if (!mounted) return;
-          setState(
-            () => _expense = _mergeKeepingKnownDetails(
+          setState(() {
+            _expense = _mergeKeepingKnownDetails(
               _expense,
               ExpenseModel.fromJson(fullData),
-            ),
-          );
+            );
+            _hasFullDetails = true;
+          });
           // Reabrirlo vuelve a ser instantáneo y con datos al día.
           ref.read(expenseDetailCacheProvider.notifier).put(_expense);
         },
@@ -98,10 +104,9 @@ class _ExpenseDetailSheetContentState
     }
   }
 
-  /// El refresh enriquece, nunca degrada: si al resultado fresco le falta un
-  /// dato que ya teníamos (pagador, descripción, nombre/avatar de un split),
-  /// se conserva el conocido. Evita el flicker de "Pagó X" o los avatares
-  /// desapareciendo al llegar la respuesta del servidor.
+  /// La fila completa manda en todo lo del gasto. Solo los nombres y avatares,
+  /// que vienen de un join, conservan lo conocido si faltan: evita el flicker
+  /// de "Pagó X" o los avatares desapareciendo al llegar la respuesta.
   static ExpenseModel _mergeKeepingKnownDetails(
     ExpenseModel prev,
     ExpenseModel full,
@@ -124,27 +129,11 @@ class _ExpenseDetailSheetContentState
             );
           }).toList();
 
-    return ExpenseModel(
-      id: full.id,
-      title: full.title,
-      titleKey: full.titleKey ?? prev.titleKey,
-      amount: full.amount,
-      category: full.category ?? prev.category,
-      householdId:
-          full.householdId.isNotEmpty ? full.householdId : prev.householdId,
-      paidBy: full.paidBy.isNotEmpty ? full.paidBy : prev.paidBy,
-      paidAt: full.paidAt,
-      createdAt: full.createdAt,
+    return full.copyWith(
       payerEmail: full.payerEmail ?? prev.payerEmail,
       payerFullName: full.payerFullName ?? prev.payerFullName,
       payerAvatarUrl: full.payerAvatarUrl ?? prev.payerAvatarUrl,
-      isShared: full.isShared,
-      type: full.type,
-      splitType: full.splitType ?? prev.splitType,
-      description: full.description ?? prev.description,
       splits: mergedSplits,
-      receiptPath: full.receiptPath ?? prev.receiptPath,
-      poolId: full.poolId ?? prev.poolId,
     );
   }
 
@@ -180,30 +169,53 @@ class _ExpenseDetailSheetContentState
     final needsPayerAvatar =
         expense.payerAvatarUrl == null || expense.payerAvatarUrl!.isEmpty;
 
-    return ExpenseModel(
-      id: expense.id,
-      title: expense.title,
-      titleKey: expense.titleKey,
-      amount: expense.amount,
-      category: expense.category,
-      householdId: expense.householdId,
-      paidBy: expense.paidBy,
-      paidAt: expense.paidAt,
-      createdAt: expense.createdAt,
-      payerEmail: expense.payerEmail,
-      payerFullName: needsPayerName && payer != null
-          ? payer.displayName
-          : expense.payerFullName,
-      payerAvatarUrl: needsPayerAvatar && payer != null
-          ? payer.avatarUrl
-          : expense.payerAvatarUrl,
-      isShared: expense.isShared,
-      type: expense.type,
-      splitType: expense.splitType,
-      description: expense.description,
+    return expense.copyWith(
+      payerFullName: needsPayerName ? payer?.displayName : null,
+      payerAvatarUrl: needsPayerAvatar ? payer?.avatarUrl : null,
       splits: expense.splits?.map(fill).toList(),
-      receiptPath: expense.receiptPath,
-      poolId: expense.poolId,
+    );
+  }
+
+  /// Abre el formulario después de cerrar el detalle, para no apilar hojas.
+  void _openForm(ExpenseModel expense, {bool asCopy = false}) {
+    final rootContext = Navigator.of(context, rootNavigator: true).context;
+    Navigator.pop(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!rootContext.mounted) return;
+      ExpenseFormSheet.show(rootContext, expense: expense, asCopy: asCopy);
+    });
+  }
+
+  Future<void> _undoSettlement(ExpenseModel expense) async {
+    final t = AppLocalizations.of(context);
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.expensesUndoSettlementTitle),
+        content: Text(
+          t.expensesUndoSettlementBody(_formatCurrency(expense.amount)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(t.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: Text(t.expensesUndoSettlementConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    final rootContext = Navigator.of(context, rootNavigator: true).context;
+    Navigator.pop(context);
+    if (!rootContext.mounted) return;
+    await deleteExpenseWithFeedback(
+      rootContext,
+      expense.id,
+      successMessage: t.expensesUndoSettlementDone,
     );
   }
 
@@ -214,6 +226,14 @@ class _ExpenseDetailSheetContentState
     final members =
         ref.watch(householdMembersProvider).value ?? const <MemberModel>[];
     final expense = _fillFromMembers(_expense, members);
+    final currentUserId = ref.watch(currentUserIdProvider);
+    // El servidor solo deja editar a quien lo cargó; borrar, también a quien
+    // administra el hogar.
+    final isMine = currentUserId == (expense.createdById ?? expense.paidBy);
+    final isOwner = members.any((m) => m.userId == currentUserId && m.isOwner);
+    final canEdit = _hasFullDetails && isMine && !expense.isSettlement;
+    final canUndoSettlement =
+        _hasFullDetails && expense.isSettlement && (isMine || isOwner);
     final accentColor = CategoryMapping.getSmartExpenseDisplayColor(
       expense.category,
       title: expense.title,
@@ -317,38 +337,27 @@ class _ExpenseDetailSheetContentState
                           ),
                         ),
                       ),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: theme.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: theme.border),
-                      ),
-                      child: IconButton(
-                        tooltip: t.commonEdit,
-                        constraints: const BoxConstraints(
-                          minWidth: 48,
-                          minHeight: 48,
+                    if (canEdit)
+                      Container(
+                        decoration: BoxDecoration(
+                          color: theme.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: theme.border),
                         ),
-                        icon: const Icon(
-                          Icons.edit_outlined,
-                          size: 22,
-                          color: AppColors.primary,
+                        child: IconButton(
+                          tooltip: t.commonEdit,
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          icon: const Icon(
+                            Icons.edit_outlined,
+                            size: 22,
+                            color: AppColors.primary,
+                          ),
+                          onPressed: () => _openForm(expense),
                         ),
-                        onPressed: () {
-                          final rootContext =
-                              Navigator.of(context, rootNavigator: true)
-                                  .context;
-                          Navigator.pop(context);
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (!rootContext.mounted) return;
-                            ExpenseFormSheet.show(
-                              rootContext,
-                              expense: expense,
-                            );
-                          });
-                        },
-                      ),
-                    ).animatePopIn(delay: 80),
+                      ).animatePopIn(delay: 80),
                   ],
                 ),
               ],
@@ -443,11 +452,10 @@ class _ExpenseDetailSheetContentState
                                             : accentColor,
                                         isSmall: true,
                                       ),
-                                      if (expense.payerDisplayName != 'Alguien')
+                                      if (expense.payerName
+                                          case final payerName?)
                                         _buildTypeBadge(
-                                          t.expensesDetailPaidBy(
-                                            expense.payerDisplayName,
-                                          ),
+                                          t.expensesDetailPaidBy(payerName),
                                           AppColors.sage,
                                           isSmall: true,
                                         ),
@@ -606,7 +614,28 @@ class _ExpenseDetailSheetContentState
                       ),
                     ).animateEntrance(delay: 120),
                   ],
-                  const SizedBox(height: 32),
+                  if (canUndoSettlement) ...[
+                    const SizedBox(height: 16),
+                    TextButton(
+                      onPressed: () => _undoSettlement(expense),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        minimumSize: const Size(48, 48),
+                      ),
+                      child: Text(t.expensesUndoSettlementAction),
+                    ),
+                  ] else if (_hasFullDetails && !expense.isSettlement) ...[
+                    const SizedBox(height: 16),
+                    TextButton(
+                      onPressed: () => _openForm(expense, asCopy: true),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        minimumSize: const Size(48, 48),
+                      ),
+                      child: Text(t.expensesDetailRepeat),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
                 ],
               ),
             ),

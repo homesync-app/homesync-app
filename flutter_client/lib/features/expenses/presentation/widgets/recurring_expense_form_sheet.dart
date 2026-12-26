@@ -88,6 +88,8 @@ class _RecurringExpenseFormSheetState
 
   int _dayOfMonth = DateTime.now().day;
   String _category = 'utilities';
+  // La persona eligió la categoría: el título ya no la cambia.
+  bool _categoryPicked = false;
   String _splitType = 'equal';
   String _payerDefault = '';
   bool _isLoading = false;
@@ -124,6 +126,7 @@ class _RecurringExpenseFormSheetState
       }
       if (widget.initialCategory != null) {
         _category = widget.initialCategory!;
+        _categoryPicked = true;
       }
       if (widget.initialDayOfMonth != null) {
         _dayOfMonth = widget.initialDayOfMonth!.clamp(1, 28);
@@ -142,7 +145,7 @@ class _RecurringExpenseFormSheetState
   }
 
   void _onTitleChanged() {
-    if (widget.template != null) return;
+    if (widget.template != null || _categoryPicked) return;
     if (_type == 'income') return; // no inferir categoría para ingresos
     final inferredCategory =
         inferExpenseCategoryIdFromText(_titleController.text);
@@ -165,7 +168,12 @@ class _RecurringExpenseFormSheetState
     try {
       final members = await ref.read(householdMembersProvider.future);
       if (!mounted || members.isEmpty || _payerDefault.isNotEmpty) return;
-      setState(() => _payerDefault = members.first.userId);
+      final currentUserId = ref.read(currentUserIdProvider);
+      final payer = members.firstWhere(
+        (m) => m.userId == currentUserId,
+        orElse: () => members.first,
+      );
+      setState(() => _payerDefault = payer.userId);
     } catch (error, stackTrace) {
       log.w(
         'RecurringExpenseFormSheet could not initialize default payer',
@@ -234,20 +242,22 @@ class _RecurringExpenseFormSheetState
         id: widget.template?.id ?? const Uuid().v4(),
         householdId: householdId,
         title: title,
-        titleKey: financeTitleKeyFor(
-          title,
-          category: _category,
-          transactionType: _type,
-        ),
+        titleKey: financeTitleKeyFor(title, transactionType: _type),
         defaultAmount: parsedAmount,
         category: _category,
+        frequency: widget.template?.frequency ?? 'monthly',
         dayOfMonth: _dayOfMonth,
         splitType: _splitType,
+        // Un fijo personal es de quien lo creó; editarlo no lo cambia de dueño.
         payerDefault: _splitType == 'personal'
-            ? (currentUserId ?? _payerDefault)
+            ? (widget.template?.splitType == 'personal'
+                ? _payerDefault
+                : currentUserId ?? _payerDefault)
             : _payerDefault,
         isActive: true,
         type: _type,
+        // Sin esto, editar un aporte automático lo desvinculaba de su meta.
+        goalId: widget.template?.goalId,
         nextExecutionDate: _calculateNextExecutionDate(_dayOfMonth),
       );
 
@@ -553,6 +563,7 @@ class _RecurringExpenseFormSheetState
               type == 'income' ? _incomeCategories : _expenseCategories;
           if (!available.any((c) => c['id'] == _category)) {
             _category = available.first['id'] as String;
+            _categoryPicked = false;
           }
         }),
         child: AnimatedContainer(
@@ -817,8 +828,10 @@ class _RecurringExpenseFormSheetState
                 ],
               ),
               selected: isSelected,
-              onSelected: (_) =>
-                  setState(() => _category = category['id'] as String),
+              onSelected: (_) => setState(() {
+                _categoryPicked = true;
+                _category = category['id'] as String;
+              }),
               selectedColor: categoryColor.withValues(alpha: 0.16),
               backgroundColor: categoryColor.withValues(alpha: 0.07),
               checkmarkColor: categoryColor,

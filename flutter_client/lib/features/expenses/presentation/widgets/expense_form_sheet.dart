@@ -7,8 +7,6 @@ import 'package:homesync_client/core/providers/core_providers.dart';
 import 'package:homesync_client/core/providers/currency_provider.dart';
 import 'package:homesync_client/core/providers/parent_mode_provider.dart';
 import 'package:homesync_client/core/providers/premium_provider.dart';
-import 'package:homesync_client/core/providers/rpc_providers.dart';
-import 'package:homesync_client/core/providers/supabase_provider.dart';
 import 'package:homesync_client/core/services/logger_service.dart';
 import 'package:homesync_client/core/services/ocr_log_service.dart';
 import 'package:homesync_client/core/services/receipt_scan_service.dart';
@@ -19,13 +17,21 @@ import 'package:homesync_client/core/theme/app_theme_extension.dart';
 import 'package:homesync_client/core/theme/category_mapping.dart';
 import 'package:homesync_client/core/utils/amount_input.dart';
 import 'package:homesync_client/core/utils/app_haptics.dart';
+import 'package:homesync_client/core/utils/date_extensions.dart';
 import 'package:homesync_client/core/utils/receipt_matcher.dart';
-import 'package:homesync_client/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:homesync_client/features/expenses/domain/models/expense_model.dart';
 import 'package:homesync_client/features/expenses/domain/models/receipt_scan_result.dart';
 import 'package:homesync_client/features/expenses/domain/repositories/expense_repository.dart';
+import 'package:homesync_client/features/expenses/domain/utils/expense_dates.dart';
+import 'package:homesync_client/features/expenses/presentation/providers/expense_detail_cache.dart';
 import 'package:homesync_client/features/expenses/presentation/providers/expense_provider.dart';
+import 'package:homesync_client/features/expenses/presentation/providers/finance_refresh.dart';
+import 'package:homesync_client/features/expenses/presentation/providers/movement_memory_provider.dart';
 import 'package:homesync_client/features/expenses/presentation/providers/pool_provider.dart';
+import 'package:homesync_client/features/expenses/presentation/utils/budget_alert.dart';
+import 'package:homesync_client/features/expenses/presentation/utils/expense_actions.dart';
+import 'package:homesync_client/features/expenses/presentation/utils/finance_localization.dart';
+import 'package:homesync_client/features/expenses/presentation/utils/movement_memory.dart';
 import 'package:homesync_client/features/expenses/presentation/widgets/new_items_suggestion_banner.dart';
 import 'package:homesync_client/features/household/domain/models/household_capabilities.dart';
 import 'package:homesync_client/features/household/domain/models/member.dart';
@@ -44,6 +50,7 @@ import 'package:homesync_client/shared/widgets/user_avatar.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 import 'allowance_sheet.dart';
 import 'expense_category_matcher.dart';
@@ -59,6 +66,9 @@ part 'expense_form_sheet_builders.dart';
 
 class ExpenseFormSheet extends ConsumerStatefulWidget {
   final ExpenseModel? expense;
+
+  /// Usa [expense] como plantilla de un movimiento nuevo, con fecha de hoy.
+  final bool asCopy;
   final bool defaultOnlyMe;
   final bool triggerScanOnOpen;
   final ValueChanged<bool?>? onCloseWithResult;
@@ -66,6 +76,7 @@ class ExpenseFormSheet extends ConsumerStatefulWidget {
   const ExpenseFormSheet({
     super.key,
     this.expense,
+    this.asCopy = false,
     this.defaultOnlyMe = false,
     this.triggerScanOnOpen = false,
     this.onCloseWithResult,
@@ -77,6 +88,7 @@ class ExpenseFormSheet extends ConsumerStatefulWidget {
   static Future<void> show(
     BuildContext context, {
     ExpenseModel? expense,
+    bool asCopy = false,
     bool defaultOnlyMe = false,
     bool triggerScanOnOpen = false,
   }) async {
@@ -92,6 +104,7 @@ class ExpenseFormSheet extends ConsumerStatefulWidget {
           heightFactor: 0.92,
           child: ExpenseFormSheet(
             expense: expense,
+            asCopy: asCopy,
             defaultOnlyMe: defaultOnlyMe,
             triggerScanOnOpen: triggerScanOnOpen,
             onCloseWithResult: (result) {
@@ -135,6 +148,19 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
   final _amountController = TextEditingController();
   final _titleController = TextEditingController();
 
+  // Lo que la persona eligió a mano ya no lo cambia el título.
+  bool _typePicked = false;
+  bool _categoryPicked = false;
+  // El listener del título también salta al mover el cursor.
+  String _lastMatchedTitle = '';
+
+  /// Movimiento anterior que se tomó como base desde las sugerencias.
+  LearnedMovement? _appliedMemory;
+  String _appliedToken = '';
+
+  /// Partes del reparto fijo sugerido: siguen al monto hasta que se tocan.
+  Map<String, double>? _suggestedShares;
+
   // Shopping items integration
   final Set<ShoppingItemModel> _selectedShoppingItems = {};
   bool _isScanningReceipt = false;
@@ -163,6 +189,8 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
 
   // Split logic
   SplitType _splitMode = SplitType.equal;
+  // Reparto elegido antes de pasar a "Ingreso", para devolverlo al volver.
+  SplitType? _splitModeBeforeIncome;
   Set<String> _selectedMembersForSplit = {}; // For 'equal'
   late final ExpenseFixedSplitManager _fixedSplitManager;
   final List<Map<String, dynamic>> _expenseCategories =
@@ -172,12 +200,36 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
   List<Map<String, dynamic>> get _currentCategories =>
       _isIncome ? _incomeCategories : _expenseCategories;
 
+  /// El movimiento que se está editando; null si es nuevo o una copia.
+  ExpenseModel? get _editing => widget.asCopy ? null : widget.expense;
+
+  // Una sola clave por formulario abierto: si guardar falla a mitad de camino
+  // (o se corta la conexión) y se reintenta, el servidor cae sobre el mismo
+  // gasto en vez de duplicarlo.
+  final String _requestId = const Uuid().v4();
+
   List<MemberModel> _financeMembers(List<MemberModel> members) {
     final caps = ref.read(householdCapabilitiesProvider);
     if (caps.type != HouseholdType.family) return members;
 
     final adults = members.where((member) => member.isAdult).toList();
     return adults.isNotEmpty ? adults : members;
+  }
+
+  /// Quiénes pueden figurar como pagador: los que reparten, más quien está
+  /// cargando el gasto (un adolescente en familia no reparte, pero paga lo
+  /// suyo) y quien ya figuraba al editar.
+  List<MemberModel> _payerCandidates(List<MemberModel> members) {
+    final splitters = _financeMembers(members);
+    final currentUserId = ref.read(currentUserIdProvider);
+    return members
+        .where(
+          (m) =>
+              splitters.contains(m) ||
+              m.userId == currentUserId ||
+              m.userId == _paidByUserId,
+        )
+        .toList();
   }
 
   @override
@@ -229,25 +281,124 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
   }
 
   void _onTitleChanged() {
-    if (widget.expense != null) return; // Don't auto-suggest if editing
-    _matchAndSetCategory(_titleController.text);
+    if (widget.expense != null) return; // Ya trae su categoría
+    final title = _titleController.text;
+    if (title == _lastMatchedTitle) return;
+    _lastMatchedTitle = title;
+
+    if (_appliedMemory != null) {
+      // Agregar algo al título sugerido ("Cena" → "Cena con Ana") conserva lo
+      // que trajo; escribir otra cosa vuelve a empezar.
+      if (normalizeFinanceToken(title).startsWith(_appliedToken)) {
+        setState(() {});
+        return;
+      }
+      _appliedMemory = null;
+    }
+    setState(_matchCategoryFromTitle);
   }
 
-  void _matchAndSetCategory(String t) {
-    setState(() => _internalMatchCategory(t));
-  }
+  /// Deduce tipo y categoría del título, siempre desde cero: así, lo que
+  /// sugirió una palabra a medio escribir no queda pegado.
+  void _matchCategoryFromTitle() {
+    if (_categoryPicked) return;
+    final title = _titleController.text;
+    final isIncome = _typePicked && _isIncome;
+    final categories = isIncome ? _incomeCategories : _expenseCategories;
+    // Un título que no reconocemos va a "Otros", no a la primera de la lista.
+    final useFirst = title.trim().isEmpty || _selectedShoppingItems.isNotEmpty;
 
-  void _internalMatchCategory(String t) {
     final match = resolveExpenseCategoryMatch(
-      title: t,
-      isIncome: _isIncome,
+      title: title,
+      isIncome: isIncome,
       expenseCategories: _expenseCategories,
       incomeCategories: _incomeCategories,
-      selectedCategory: _selectedCategory,
+      selectedCategory: useFirst
+          ? categories.first
+          : categories.firstWhere((c) => c['id'] == 'other'),
+      canSwitchType: !_typePicked,
+      memory: ref.read(movementMemoryProvider),
     );
 
-    _isIncome = match.isIncome;
+    _setIncome(match.isIncome);
     _selectedCategory = match.selectedCategory;
+  }
+
+  /// Completa el formulario como la última vez que se cargó ese movimiento. El
+  /// monto solo si todavía no se escribió uno.
+  Future<void> _applyMemory(LearnedMovement movement, String title) async {
+    final category =
+        (movement.isIncome ? _incomeCategories : _expenseCategories)
+            .where((c) => c['id'] == movement.category)
+            .firstOrNull;
+    setState(() {
+      _appliedMemory = movement;
+      _appliedToken = normalizeFinanceToken(title);
+      _suggestedShares = null;
+      _setIncome(movement.isIncome);
+      _lastMatchedTitle = title;
+      _titleController.value = TextEditingValue(
+        text: title,
+        selection: TextSelection.collapsed(offset: title.length),
+      );
+      if (category != null) _selectedCategory = category;
+      if (_parseFormattedAmount(_amountController.text) <= 0) {
+        _amountController.text = _formatInputAmount(movement.amount);
+      }
+    });
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _applyMemorySplit(movement);
+  }
+
+  Future<void> _applyMemorySplit(LearnedMovement movement) async {
+    final mode = movement.splitType;
+    if (movement.isIncome ||
+        mode == null ||
+        !_shouldShowSplitControls(ref.read(householdCapabilitiesProvider))) {
+      return;
+    }
+    // "Invito yo" o "solo yo" de otra persona no dicen cómo reparto yo.
+    if (mode == SplitType.gift || mode == SplitType.personal) {
+      if (movement.payerId != ref.read(currentUserIdProvider)) return;
+      setState(() => _splitMode = mode);
+      return;
+    }
+
+    final cache = ref.read(expenseDetailCacheProvider.notifier);
+    await cache.prefetch([movement.expenseId]);
+    if (!mounted || _appliedMemory != movement) return;
+    final splits =
+        ref.read(expenseDetailCacheProvider)[movement.expenseId]?.splits;
+    final members =
+        _financeMembers(ref.read(householdMembersProvider).value ?? const []);
+    final memberIds = {for (final m in members) m.userId};
+    final shares = {
+      for (final split in splits ?? const <ExpenseSplitModel>[])
+        if (split.amount > 0 && memberIds.contains(split.userId))
+          split.userId: split.amount,
+    };
+
+    // Si alguien ya no está en el hogar, ese reparto no sirve de referencia.
+    if (shares.isEmpty || shares.length != (splits?.length ?? 0)) return;
+    setState(() {
+      if (mode == SplitType.equal) {
+        _splitMode = SplitType.equal;
+        _selectedMembersForSplit = shares.keys.toSet();
+      } else if (shares.length > 1) {
+        _splitMode = SplitType.fixed;
+        _suggestedShares = shares;
+        _fitSuggestedShares();
+      }
+    });
+  }
+
+  /// Reparte el monto actual en la misma proporción que la última vez.
+  void _fitSuggestedShares() {
+    final shares = _suggestedShares;
+    if (shares == null || _splitMode != SplitType.fixed) return;
+    _fixedSplitManager.seedAmounts(
+      splitInProportion(_parseFormattedAmount(_amountController.text), shares),
+    );
   }
 
   void _loadExpenseData(ExpenseModel exp) {
@@ -261,7 +412,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
         orElse: () => _currentCategories.last,
       );
     }
-    _selectedDate = exp.paidAt;
+    _selectedDate = widget.asCopy ? DateTime.now() : exp.paidAt;
     _paidByUserId = exp.paidBy;
     _selectedPoolId = exp.poolId;
 
@@ -293,13 +444,14 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
       final financeMembers = _financeMembers(members);
 
       final currentUserId = ref.read(currentUserIdProvider);
-      final matchingMember =
-          financeMembers.any((m) => m.userId == currentUserId)
-              ? financeMembers.firstWhere((m) => m.userId == currentUserId)
-              : financeMembers.first;
+      final payer = _payerCandidates(members).firstWhere(
+        (m) => m.userId == currentUserId,
+        orElse: () => financeMembers.first,
+      );
 
       setState(() {
-        _paidByUserId = matchingMember.userId;
+        _paidByUserId = payer.userId;
+        if (!financeMembers.contains(payer)) _splitMode = SplitType.personal;
         if (_selectedMembersForSplit.isEmpty) {
           _selectedMembersForSplit =
               financeMembers.map((m) => m.userId).toSet();
@@ -393,7 +545,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
         _amountRevealEpoch++;
       }
       if (result.date != null) {
-        _selectedDate = result.date!;
+        _selectedDate = expenseInstantForDay(result.date!);
       }
       if (result.category != null) {
         final matched = _expenseCategories
@@ -401,8 +553,11 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
             .toList();
         if (matched.isNotEmpty) {
           _selectedCategory = matched.first;
+          // Corregir el nombre del comercio no cambia lo que leyó el ticket.
+          _categoryPicked = true;
         }
       }
+      _fitSuggestedShares();
     });
 
     if (!mounted) return;
@@ -558,14 +713,18 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
   }
 
   Future<void> _selectDate() async {
+    // El calendario exige que la fecha inicial caiga dentro del rango: un pago
+    // anotado a futuro o un ticket muy viejo lo hacían fallar al abrir.
+    final now = DateTime.now();
+    final firstDate = DateTime(2020);
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
+      firstDate: _selectedDate.isBefore(firstDate) ? _selectedDate : firstDate,
+      lastDate: _selectedDate.isAfter(now) ? _selectedDate : now,
     );
-    if (picked != null && picked != _selectedDate) {
-      setState(() => _selectedDate = picked);
+    if (picked != null && !picked.isSameDay(_selectedDate)) {
+      setState(() => _selectedDate = expenseInstantForDay(picked));
     }
   }
 
@@ -626,7 +785,11 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
         amount: amountParsed,
         paidByUserId: _paidByUserId,
         financeMembers: financeMembers,
-        selectedMembers: _selectedMembersForSplit,
+        // Una copia no arrastra a quien ya no está en el hogar.
+        selectedMembers: _editing != null
+            ? _selectedMembersForSplit
+            : _selectedMembersForSplit
+                .intersection({for (final m in members) m.userId}),
         fixedAmounts: _fixedSplitManager.amounts,
         defaultRatio: household?.defaultSplitRatio ?? 0.5,
         currentUserId: ref.read(currentUserIdProvider),
@@ -657,7 +820,11 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           ? SplitType.fixed
           : (!caps.showExpensesSplit ? SplitType.personal : _splitMode);
 
-      final descriptionParts = <String>[];
+      // Al editar se conserva la nota o la lista que ya tenía.
+      final previousDescription = _editing?.description?.trim() ?? '';
+      final descriptionParts = <String>[
+        if (previousDescription.isNotEmpty) previousDescription,
+      ];
       if (_selectedShoppingItems.isNotEmpty) {
         final itemsStr = _selectedShoppingItems
             .map((e) => '- ${e.emoji} ${e.name}')
@@ -666,14 +833,15 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
       }
       final description = descriptionParts.join('\n\n');
 
-      String? receiptPath = widget.expense?.receiptPath;
+      String? receiptPath = _editing?.receiptPath;
       if (_scanResult != null) {
         receiptPath = null;
         log.d('[ExpenseForm] Ticket escaneado sin guardar imagen');
       }
 
       final saveResult = await repo.saveExpense(
-        id: widget.expense?.id,
+        id: _editing?.id,
+        requestId: _editing == null ? _requestId : null,
         householdId: householdId,
         title: computedTitle,
         amount: amountParsed,
@@ -736,11 +904,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
       }
 
       ref.invalidate(expenseControllerProvider);
-      ref.invalidate(combinedFeedControllerProvider);
-      ref.invalidate(personalFinanceSummaryProvider);
-      ref.invalidate(recentActivityRemoteProvider);
-      ref.invalidate(expenseBalancesProvider);
-      ref.invalidate(userBalanceProvider);
+      refreshFinance(ref.invalidate);
 
       // Telemetría OCR: el usuario confirmó el gasto. Registramos también lo
       // que quedó guardado (monto/categoría) para medir precisión del OCR
@@ -778,14 +942,24 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
         setState(() => _showSuccessState = true);
         await Future<void>.delayed(const Duration(milliseconds: 220));
         if (!mounted) return;
+        final rootContext = Navigator.of(context, rootNavigator: true).context;
         Navigator.pop(context);
-        final baseMsg = widget.expense != null
+        if (!_isIncome) {
+          unawaited(
+            warnIfBudgetIsTight(
+              rootContext,
+              category: _selectedCategory!['id'] as String,
+              paidAt: _selectedDate,
+            ),
+          );
+        }
+        final baseMsg = _editing != null
             ? t.expensesFormUpdatedExpense
             : (_isIncome
                 ? t.expensesFormSavedIncome
                 : t.expensesFormSavedExpense);
         final shoppingMsg = shoppingItemsSynced > 0
-            ? ' · ${t.expensesFormShoppingSynced(shoppingItemsSynced)} ?'
+            ? ' · ${t.expensesFormShoppingSynced(shoppingItemsSynced)}'
             : '';
         AppSnackBar.show(
           context,
@@ -796,7 +970,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
       }
     } catch (error, stackTrace) {
       log.e(
-        'Expense form save failed for ${widget.expense?.id ?? 'new expense'}',
+        'Expense form save failed for ${_editing?.id ?? 'new expense'}',
         error: error,
         stackTrace: stackTrace,
       );
@@ -840,9 +1014,10 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
         final caps = ref.watch(householdCapabilitiesProvider);
         final showSplit = _shouldShowSplitControls(caps);
 
-        final payer = financeMembers.firstWhere(
+        final payers = _payerCandidates(members);
+        final payer = payers.firstWhere(
           (m) => m.userId == _paidByUserId,
-          orElse: () => financeMembers.first,
+          orElse: () => payers.first,
         );
 
         return Container(
@@ -913,6 +1088,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                               ),
                               const SizedBox(height: 14),
                               _buildTitleField(),
+                              _buildTitleSuggestions(context),
                               const SizedBox(height: 28),
                               _buildSectionIntro(
                                 eyebrow: t.expensesFormSectionContextEyebrow,
@@ -925,7 +1101,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                               _buildDateAndPayerRow(
                                 context,
                                 payer,
-                                financeMembers,
+                                payers,
                               ),
                               const SizedBox(height: 28),
                               KeyedSubtree(
@@ -1050,106 +1226,22 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
 
     if (confirm == true) {
       if (!mounted) return;
-      final t = AppLocalizations.of(context);
-      final container = ProviderScope.containerOf(context, listen: false);
-      final client = container.read(supabaseClientProvider);
-      final messenger = ScaffoldMessenger.of(context);
-      final expenseId = widget.expense!.id;
-      final successMessage = t.expensesDeletedSnack;
-      final errorMessage = t.expensesDeleteError;
-
-      container
-          .read(combinedFeedControllerProvider.notifier)
-          .removeRealExpenseLocally(expenseId);
-      container.read(hiddenRecentExpenseIdsProvider.notifier).hide(expenseId);
+      final rootContext = Navigator.of(context, rootNavigator: true).context;
+      final expenseId = _editing!.id;
       _closeSheet();
-      unawaited(
-        _deleteExpenseAfterClose(
-          container: container,
-          client: client,
-          messenger: messenger,
-          expenseId: expenseId,
-          successMessage: successMessage,
-          errorMessage: errorMessage,
-        ),
-      );
+      if (!rootContext.mounted) return;
+      unawaited(deleteExpenseWithFeedback(rootContext, expenseId));
     }
-  }
-
-  Future<void> _deleteExpenseAfterClose({
-    required ProviderContainer container,
-    required SupabaseClient client,
-    required ScaffoldMessengerState messenger,
-    required String expenseId,
-    required String successMessage,
-    required String errorMessage,
-  }) async {
-    try {
-      await client.rpc(
-        'delete_expense_v1',
-        params: {'p_expense_id': expenseId},
-      );
-      container.invalidate(expenseControllerProvider);
-      container.invalidate(combinedFeedControllerProvider);
-      container.invalidate(personalFinanceSummaryProvider);
-      container.invalidate(recentActivityRemoteProvider);
-      container.invalidate(expenseBalancesProvider);
-      container.invalidate(userBalanceProvider);
-
-      _showDeleteResultSnackBar(
-        messenger,
-        message: successMessage,
-        isError: false,
-      );
-    } catch (e, stack) {
-      log.w(
-        'Delete expense after close failed: $e',
-        error: e,
-        stackTrace: stack,
-      );
-      unawaited(
-        container.read(adminRpcServiceProvider).logApplicationError(
-          message: 'Delete expense after close failed: $e',
-          stackTrace: stack.toString(),
-          level: 'error',
-          context: {
-            'source': 'expense_form_sheet',
-            'operation': 'delete_expense_after_close',
-            'expense_id': expenseId,
-          },
-        ),
-      );
-      container
-          .read(hiddenRecentExpenseIdsProvider.notifier)
-          .restore(expenseId);
-      container.invalidate(combinedFeedControllerProvider);
-      container.invalidate(recentActivityRemoteProvider);
-      _showDeleteResultSnackBar(
-        messenger,
-        message: errorMessage,
-        isError: true,
-      );
-    }
-  }
-
-  void _showDeleteResultSnackBar(
-    ScaffoldMessengerState messenger, {
-    required String message,
-    required bool isError,
-  }) {
-    AppSnackBar.show(
-      messenger.context,
-      message: message,
-      type: isError ? AppSnackBarType.error : AppSnackBarType.success,
-      duration: Duration(milliseconds: isError ? 3200 : 1500),
-    );
   }
 
   void _onAmountChanged(String val) {
     // El usuario tocó el monto: si estaba resaltado por baja confianza del
     // OCR, ya lo revisó — apagar el ámbar.
-    if (_ocrAmountUncertain) {
-      setState(() => _ocrAmountUncertain = false);
+    if (_ocrAmountUncertain || _suggestedShares != null) {
+      setState(() {
+        _ocrAmountUncertain = false;
+        _fitSuggestedShares();
+      });
     }
   }
 
@@ -1180,21 +1272,36 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     return caps.showExpensesSplit;
   }
 
-  void _selectExpenseType() {
-    if (!_isIncome) return;
+  void _selectExpenseType() => _pickType(isIncome: false);
+
+  void _selectIncomeType() => _pickType(isIncome: true);
+
+  void _pickType({required bool isIncome}) {
+    _typePicked = true;
+    if (isIncome == _isIncome) return;
     setState(() {
-      _isIncome = false;
-      _selectedCategory = _expenseCategories.first;
+      _setIncome(isIncome);
+      // Las categorías son otras: se vuelve a deducir dentro del tipo elegido.
+      _categoryPicked = false;
+      _appliedMemory = null;
+      _selectedCategory = _currentCategories.first;
+      if (widget.expense == null) _matchCategoryFromTitle();
     });
   }
 
-  void _selectIncomeType() {
-    if (_isIncome) return;
-    setState(() {
-      _isIncome = true;
-      _selectedCategory = _incomeCategories.first;
+  /// Cambia entre gasto e ingreso. Un ingreso arranca en "Solo yo"; al volver
+  /// a gasto se recupera el reparto que había (antes quedaba en "Solo yo" y el
+  /// gasto compartido se guardaba como personal).
+  void _setIncome(bool isIncome) {
+    if (isIncome == _isIncome) return;
+    _isIncome = isIncome;
+    if (isIncome) {
+      _splitModeBeforeIncome = _splitMode;
       _splitMode = SplitType.personal;
-    });
+    } else {
+      _splitMode = _splitModeBeforeIncome ?? SplitType.equal;
+      _splitModeBeforeIncome = null;
+    }
   }
 
   void _onPayerSelected(MemberModel member) {
@@ -1202,7 +1309,10 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
   }
 
   void _onCategorySelected(Map<String, dynamic> category) {
-    setState(() => _selectedCategory = category);
+    setState(() {
+      _categoryPicked = true;
+      _selectedCategory = category;
+    });
   }
 
   Widget _buildShoppingIntegration(
@@ -1287,6 +1397,16 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     );
   }
 
+  /// Vincular productos sugiere la categoría, pero no pisa una elegida ni el
+  /// tipo de movimiento.
+  void _matchCategoryFromShopping(ShoppingItemModel item) {
+    if (_categoryPicked || _appliedMemory != null || widget.expense != null) {
+      return;
+    }
+    final id = inferExpenseCategoryIdFromText(item.name) ?? 'supermarket';
+    _selectedCategory = _expenseCategories.firstWhere((c) => c['id'] == id);
+  }
+
   void _showShoppingItemsSelector(BuildContext context) {
     AppSheet.show(
       context: context,
@@ -1298,9 +1418,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           setState(() {
             _selectedShoppingItems.clear();
             _selectedShoppingItems.addAll(selected);
-            if (selected.isNotEmpty) {
-              _internalMatchCategory(selected.last.name);
-            }
+            if (selected.isNotEmpty) _matchCategoryFromShopping(selected.last);
           });
         },
       ),
@@ -1421,13 +1539,17 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                   label = t.expensesFormSplitShared;
                   icon = Icons.groups_rounded;
                 } else {
-                  final ratio = household?.defaultSplitRatio ?? 0.5;
-                  if (members.length == 2 && ratio != 0.5) {
-                    label =
-                        '${(ratio * 100).toInt()}/${(100 - (ratio * 100)).toInt()}';
+                  final percent =
+                      ((household?.defaultSplitRatio ?? 0.5) * 100).round();
+                  if (members.length == 2 &&
+                      percent != 50 &&
+                      household?.splitRatioAnchorId != null) {
+                    label = '$percent/${100 - percent}';
                     icon = Icons.pie_chart_rounded;
                   } else {
-                    label = '50/50';
+                    label = members.length == 2
+                        ? '50/50'
+                        : t.expensesFormSplitEvenly;
                     icon = Icons.balance_rounded;
                   }
                 }
@@ -1497,7 +1619,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                 ),
               ),
               trailing: Text(
-                '${(memRatio * 100).toInt()}%',
+                '${(memRatio * 100).round()}%',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: theme.primary,
@@ -1527,8 +1649,10 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
             currency: ref.watch(currencyProvider),
             controller: controller,
             focusNode: focusNode,
-            onChanged: (val) =>
-                _fixedSplitManager.onChanged(m.userId, val, members),
+            onChanged: (val) {
+              _suggestedShares = null;
+              _fixedSplitManager.onChanged(m.userId, val, members);
+            },
           );
         }).toList(),
       );

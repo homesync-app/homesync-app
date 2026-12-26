@@ -263,15 +263,18 @@ class _PoolDetailBodyState extends ConsumerState<_PoolDetailBody> {
     final currentUserId = ref.watch(currentUserIdProvider);
 
     // Deudas internas del fondo, simplificadas igual que en Inicio.
-    final debts = DebtSimplifier.simplify([
-      for (final balance in summary.balances)
-        HouseholdBalanceModel(
-          userId: balance.userId,
-          userFullName: balance.name,
-          avatarUrl: balance.avatarUrl,
-          balance: balance.balance,
-        ),
-    ]);
+    final debts = DebtSimplifier.simplify(
+      [
+        for (final balance in summary.balances)
+          HouseholdBalanceModel(
+            userId: balance.userId,
+            userFullName: balance.name,
+            avatarUrl: balance.avatarUrl,
+            balance: balance.balance,
+          ),
+      ],
+      tolerance: currency.settledTolerance,
+    );
 
     return SafeArea(
       top: false,

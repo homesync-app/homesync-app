@@ -260,6 +260,10 @@ class _HomeMemberFace extends StatelessWidget {
 class CoupleHomeBalance extends StatelessWidget {
   final double balance;
   final String partnerName;
+
+  /// Saldo hasta el que se considera que están a mano
+  /// (`AppCurrency.settledTolerance`).
+  final double tolerance;
   final bool shared;
   final double? monthlySpent;
   final bool justSettled;
@@ -272,6 +276,7 @@ class CoupleHomeBalance extends StatelessWidget {
     required this.partnerName,
     required this.formatAmount,
     required this.onMovements,
+    required this.tolerance,
     this.shared = false,
     this.monthlySpent,
     this.justSettled = false,
@@ -281,7 +286,7 @@ class CoupleHomeBalance extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.theme;
     final t = AppLocalizations.of(context);
-    final even = balance.abs() <= 10;
+    final even = balance.abs() <= tolerance;
     final label = shared
         ? t.coupleWeekMoneySharedLabel
         : justSettled || even
@@ -323,7 +328,7 @@ class CoupleHomeBalance extends StatelessWidget {
         ),
       ],
     );
-    final canSettle = !shared && balance < -10 && onSettle != null;
+    final canSettle = !shared && balance < -tolerance && onSettle != null;
     final settle = TextButton.icon(
       onPressed: onSettle,
       style: TextButton.styleFrom(
@@ -371,7 +376,7 @@ class CoupleHomeBalance extends StatelessWidget {
                   );
                 },
               ),
-              if (!shared && balance > 10) ...[
+              if (!shared && balance > tolerance) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   t.coupleSettleCreditorHint(partnerName),

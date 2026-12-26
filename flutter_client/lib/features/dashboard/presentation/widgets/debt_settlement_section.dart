@@ -25,7 +25,10 @@ class DebtSettlementSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final debts = DebtSimplifier.simplify(balances);
+    final debts = DebtSimplifier.simplify(
+      balances,
+      tolerance: ref.watch(currencyProvider).settledTolerance,
+    );
 
     if (debts.isEmpty) {
       return _buildAllSettledState(context);

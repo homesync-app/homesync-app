@@ -4,6 +4,7 @@ import 'package:homesync_client/core/providers/connectivity_provider.dart';
 import 'package:homesync_client/core/providers/core_providers.dart';
 import 'package:homesync_client/core/services/logger_service.dart';
 import 'package:homesync_client/core/services/performance_monitor.dart';
+import 'package:homesync_client/core/utils/date_extensions.dart';
 import 'package:homesync_client/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:homesync_client/features/household/presentation/providers/household_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -20,6 +21,7 @@ import '../../domain/usecases/get_balances_usecase.dart';
 import '../../domain/usecases/get_combined_feed_usecase.dart';
 import '../../domain/usecases/get_expenses_usecase.dart';
 import '../../domain/usecases/get_personal_finance_summary_usecase.dart';
+import 'finance_refresh.dart';
 
 part 'expense_provider.g.dart';
 
@@ -145,6 +147,7 @@ class ExpenseController extends _$ExpenseController {
     String type = 'expense',
     List<Map<String, dynamic>>? splits,
     String? poolId,
+    String? requestId,
   }) async {
     final householdId = await ref.read(householdIdProvider.future);
     if (householdId == null) return;
@@ -163,6 +166,7 @@ class ExpenseController extends _$ExpenseController {
       type: type,
       splits: splits,
       poolId: poolId,
+      requestId: requestId,
     );
 
     if (result.isLeft()) {
@@ -176,10 +180,7 @@ class ExpenseController extends _$ExpenseController {
     // the await (a caller's `ref.read` keeps no listener), and touching a
     // disposed Ref throws "Cannot use the Ref ... after it has been disposed".
     if (ref.mounted && ref.read(isOnlineProvider)) {
-      ref.invalidate(expenseBalancesProvider);
-      ref.invalidate(personalFinanceSummaryProvider);
-      ref.invalidate(combinedFeedControllerProvider);
-      ref.invalidate(recentActivityRemoteProvider);
+      refreshFinance(ref.invalidate);
     }
   }
 
@@ -204,6 +205,7 @@ class ExpenseController extends _$ExpenseController {
     result.fold(
       (failure) {
         log.w('Delete expense failed: ${failure.message}');
+        if (!ref.mounted) throw failure;
         if (previousExpenses != null) {
           state = AsyncData(previousExpenses);
         }
@@ -217,10 +219,7 @@ class ExpenseController extends _$ExpenseController {
     );
 
     if (ref.mounted && ref.read(isOnlineProvider)) {
-      ref.invalidate(expenseBalancesProvider);
-      ref.invalidate(personalFinanceSummaryProvider);
-      ref.invalidate(combinedFeedControllerProvider);
-      ref.invalidate(recentActivityRemoteProvider);
+      refreshFinance(ref.invalidate);
     }
   }
 
@@ -262,10 +261,7 @@ class ExpenseController extends _$ExpenseController {
     // RPC await — otherwise the tail throws "Cannot use the Ref ... after it has
     // been disposed" and the settle surfaces as failed even though it succeeded.
     if (ref.mounted && ref.read(isOnlineProvider)) {
-      ref.invalidate(expenseBalancesProvider);
-      ref.invalidate(personalFinanceSummaryProvider);
-      ref.invalidate(combinedFeedControllerProvider);
-      ref.invalidate(recentActivityRemoteProvider);
+      refreshFinance(ref.invalidate);
     }
   }
 }
@@ -290,9 +286,9 @@ class CombinedFeedController extends _$CombinedFeedController {
 
     // Fire-and-forget: recurring expense processing is a DB-writing RPC that
     // takes ~700ms on cold start. Awaiting it blocked the feed query behind it
-    // and added roughly a second to TTI. We still throttle it to once every
-    // 24h via SharedPreferences, but let the feed load in parallel and refresh
-    // itself if new rows land.
+    // and added roughly a second to TTI. We still throttle it to once per
+    // calendar day via SharedPreferences, but let the feed load in parallel and
+    // refresh itself if new rows land.
     final useCase = ref.watch(getCombinedFeedUseCaseProvider);
     final result = await PerformanceMonitor.measureFuture(
       'provider.combined_feed',
@@ -319,10 +315,11 @@ class CombinedFeedController extends _$CombinedFeedController {
       final prefs = await SharedPreferences.getInstance();
       final lastRunStr = prefs.getString(storageKey);
       final lastRun = lastRunStr != null ? DateTime.tryParse(lastRunStr) : null;
-      final shouldRun =
-          lastRun == null || now.difference(lastRun).inHours >= 24;
-      if (!shouldRun) return;
-      await repo.processRecurringExpenses(householdId);
+      // Una vez por día calendario: el 1 a la mañana ya tiene que aparecer lo
+      // que vence ese mes, aunque anoche se haya corrido.
+      if (lastRun != null && lastRun.isSameDay(now)) return;
+      final result = await repo.processRecurringExpenses(householdId);
+      if (result.isLeft()) return;
       await prefs.setString(storageKey, now.toIso8601String());
       if (!ref.mounted) return;
       ref.invalidate(expenseBalancesProvider);
@@ -362,13 +359,11 @@ class CombinedFeedController extends _$CombinedFeedController {
         // protege contra el auto-dispose del controller durante el await del
         // RPC (mismo patrón que ExpenseController.settleDebt).
         if (ref.mounted && ref.read(isOnlineProvider)) {
-          ref.invalidate(monthlyPendingPlannedExpensesProvider);
-          ref.invalidate(personalFinanceSummaryProvider);
-          ref.invalidate(recentActivityRemoteProvider);
           // El pago crea un gasto real con splits: la deuda entre miembros
           // cambia y el widget de división del Inicio debe reflejarlo.
-          ref.invalidate(expenseBalancesProvider);
-          ref.invalidateSelf();
+          // Desde el contenedor: con `ref` el feed no puede invalidarse a sí
+          // mismo por nombre.
+          refreshFinance(ref.container.invalidate);
         }
         return r;
       },
@@ -381,6 +376,24 @@ class CombinedFeedController extends _$CombinedFeedController {
     result.fold(
       (l) {
         log.w('Discard planned expense failed: ${l.message}');
+        throw l;
+      },
+      (r) {
+        if (ref.mounted && ref.read(isOnlineProvider)) {
+          ref.invalidate(monthlyPendingPlannedExpensesProvider);
+          ref.invalidateSelf();
+        }
+      },
+    );
+  }
+
+  /// Deshace un "Omitir": el vencimiento vuelve a quedar pendiente.
+  Future<void> restorePlannedExpense(String id) async {
+    final repo = ref.read(expenseRepositoryProvider);
+    final result = await repo.restorePlannedExpense(id);
+    result.fold(
+      (l) {
+        log.w('Restore planned expense failed: ${l.message}');
         throw l;
       },
       (r) {
@@ -509,7 +522,8 @@ double _projectedShareForUser({
       defaultRatio != 0.5 &&
       anchorId != null &&
       splitMemberIds.contains(anchorId)) {
-    return item.amount * (userId == anchorId ? defaultRatio : 1.0 - defaultRatio);
+    return item.amount *
+        (userId == anchorId ? defaultRatio : 1.0 - defaultRatio);
   }
 
   return item.amount / splitMemberIds.length;
@@ -522,15 +536,10 @@ Future<List<FeedItemModel>> monthlyPendingPlannedExpenses(
   final householdId = await ref.watch(householdIdProvider.future);
   if (householdId == null) return const <FeedItemModel>[];
 
+  // Los vencimientos los genera CombinedFeedController una vez por día (y al
+  // guardar un fijo). Acá solo se leen: generarlos en cada lectura sumaba una
+  // escritura de ~700 ms a cada refresco.
   final repo = ref.watch(expenseRepositoryProvider);
-  final processResult = await repo.processRecurringExpenses(householdId);
-  processResult.fold(
-    (failure) => log.w(
-      'Monthly pending recurring processing failed: ${failure.message}',
-    ),
-    (_) {},
-  );
-
   final result = await repo.getMonthlyPendingPlannedExpenses(
     householdId,
     month: DateTime.now(),
@@ -565,9 +574,8 @@ Future<MonthlyProjectionData> monthlyProjection(
   // Friends/roommates households have no "kids", everyone splits.
   final isFriendsOrRoommates = const {'friends', 'roommates'}
       .contains(household?.householdType.toLowerCase());
-  final splitMembers = isFriendsOrRoommates
-      ? members
-      : members.where((m) => m.isAdult).toList();
+  final splitMembers =
+      isFriendsOrRoommates ? members : members.where((m) => m.isAdult).toList();
   final splitMemberIds =
       splitMembers.map((m) => m.userId).toList(growable: false);
   // Integrated/shared economy (couple or family): pending planned expenses count
@@ -622,4 +630,3 @@ class ExpenseFiltersNotifier extends _$ExpenseFiltersNotifier {
     state = {...state, 'category': category};
   }
 }
-

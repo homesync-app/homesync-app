@@ -18,6 +18,9 @@ class AppSwipeToDelete extends StatefulWidget {
   final VoidCallback onDeleted;
   final double borderRadius;
 
+  /// Con false la fila no se desliza (la persona no puede borrarla).
+  final bool enabled;
+
   const AppSwipeToDelete({
     super.key,
     required this.dismissibleKey,
@@ -25,6 +28,7 @@ class AppSwipeToDelete extends StatefulWidget {
     required this.onDeleted,
     this.confirm,
     this.borderRadius = 22,
+    this.enabled = true,
   });
 
   @override
@@ -38,7 +42,8 @@ class _AppSwipeToDeleteState extends State<AppSwipeToDelete> {
   Widget build(BuildContext context) {
     return Dismissible(
       key: widget.dismissibleKey,
-      direction: DismissDirection.endToStart,
+      direction:
+          widget.enabled ? DismissDirection.endToStart : DismissDirection.none,
       onUpdate: (details) {
         if (details.reached == _reached) return;
         setState(() => _reached = details.reached);

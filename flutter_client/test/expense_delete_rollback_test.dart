@@ -135,6 +135,7 @@ class _FakeExpenseRepository implements ExpenseRepository {
     List<Map<String, dynamic>>? splits,
     String? receiptPath,
     String? poolId,
+    String? requestId,
   }) async =>
       throw UnimplementedError();
 
@@ -183,6 +184,17 @@ class _FakeExpenseRepository implements ExpenseRepository {
     required DateTime month,
   }) async =>
       const Right([]);
+
+  @override
+  Future<Either<Failure, List<ExpenseModel>>> getExpensesForMonth(
+    String householdId,
+    DateTime month,
+  ) async =>
+      const Right([]);
+
+  @override
+  Future<Either<Failure, Unit>> restorePlannedExpense(String id) async =>
+      const Right(unit);
 
   @override
   Future<Either<Failure, Unit>> deletePlannedExpense(String id) async =>

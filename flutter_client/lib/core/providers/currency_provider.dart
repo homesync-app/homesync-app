@@ -38,6 +38,11 @@ class AppCurrency {
     this.inputDecimals = 0,
   });
 
+  /// Hasta qué saldo se considera que dos personas están a mano: el resto del
+  /// redondeo de las partes. En pesos se cargan enteros, así que hasta 10 no
+  /// se reclama; en dólares, euros o reales eso sería plata de verdad.
+  double get settledTolerance => inputDecimals == 0 ? 10 : 0.05;
+
   /// How amount fields read and write numbers in this currency.
   AmountInputFormat get inputFormat {
     final english = locale.startsWith('en');

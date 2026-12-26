@@ -1,4 +1,3 @@
-import 'package:homesync_client/core/theme/category_mapping.dart';
 import 'package:homesync_client/features/expenses/presentation/widgets/expense_form_data.dart';
 import 'package:homesync_client/l10n/generated/app_localizations.dart';
 
@@ -28,12 +27,11 @@ String localizedFinanceTitle(
   String? category,
   String? transactionType,
 }) {
-  final key = titleKey ??
-      financeTitleKeyFor(
-        title,
-        category: category,
-        transactionType: transactionType,
-      );
+  // Lo que la persona escribió manda: la clave guardada solo cubre un título
+  // vacío. Antes, "Supermercado Coto" se mostraba como "Supermercado" y un
+  // gasto renombrado seguía apareciendo con el nombre viejo.
+  final key = financeTitleKeyFor(title, transactionType: transactionType) ??
+      (title.trim().isEmpty ? titleKey : null);
 
   if (key != null) {
     switch (key) {
@@ -77,98 +75,58 @@ String localizedFinanceTitle(
   return trimmed;
 }
 
-String? financeTitleKeyFor(
-  String? title, {
-  String? category,
-  String? transactionType,
-}) {
-  final normalized = _normalizeFinanceToken(title);
-  final normalizedCategory = _normalizeFinanceToken(category);
-  final normalizedType = _normalizeFinanceToken(transactionType);
-
-  if (normalized.isEmpty) return null;
-
-  if (normalizedType == 'settlement' ||
-      normalized == 'liquidacion de balance' ||
-      normalized == 'liquidacion de saldo' ||
-      normalized == 'liquidacion de deuda') {
+/// Clave traducible de un título, solo si es exactamente uno de los nombres
+/// genéricos conocidos. Un título propio devuelve null y se muestra tal cual.
+String? financeTitleKeyFor(String? title, {String? transactionType}) {
+  if (_normalizeFinanceToken(transactionType) == 'settlement') {
     return 'financeTitleBalanceSettlement';
   }
-
-  if (normalized == 'liquidacion de pareja') {
-    return 'financeTitlePartnerSettlement';
-  }
-
-  if (normalized == normalizedCategory ||
-      _categoryAliases[normalized] != null ||
-      CategoryMapping.categoryNames.containsKey(normalized)) {
-    return null;
-  }
-
-  if (normalizedCategory == 'supermarket' ||
-      normalizedCategory == 'groceries') {
-    if (normalized.contains('supermerc') ||
-        normalized.contains('supermarket') ||
-        normalized.contains('compras del') ||
-        normalized.contains('compra del') ||
-        normalized.contains('compra de supermercado')) {
-      return 'financeTitleSupermarket';
-    }
-  }
-
-  if (normalizedCategory == 'mercadolibre' ||
-      normalized == 'mercadolibre' ||
-      normalized == 'mercado libre' ||
-      normalized.contains('compras online')) {
-    return 'financeTitleOnlineShopping';
-  }
-
-  switch (normalized) {
-    case 'sueldo':
-    case 'salario':
-    case 'salary':
-      return 'financeTitleSalary';
-    case 'alquiler':
-    case 'alquler':
-    case 'rent':
-      return 'financeTitleRent';
-    case 'expensas':
-    case 'building fees':
-      return 'financeTitleBuildingFees';
-    case 'gas':
-      return 'financeTitleGas';
-    case 'luz':
-    case 'electricidad':
-    case 'electricity':
-      return 'financeTitleElectricity';
-    case 'agua':
-    case 'water':
-      return 'financeTitleWater';
-    case 'internet':
-      return 'financeTitleInternet';
-    case 'netflix':
-      return 'financeTitleNetflix';
-    case 'pelis':
-    case 'peliculas':
-    case 'movies':
-      return 'financeTitleMovies';
-    case 'seguro':
-    case 'srguro':
-    case 'insurance':
-      return 'financeTitleInsurance';
-    case 'celu':
-    case 'celular':
-    case 'phone':
-      return 'financeTitlePhone';
-  }
-
-  return null;
+  return _genericTitleKeys[_normalizeFinanceToken(title)];
 }
 
-String financeTitleKeyForSave(String title, {String? category, String? type}) {
-  return financeTitleKeyFor(title, category: category, transactionType: type) ??
-      '';
-}
+const _genericTitleKeys = {
+  'liquidacion de balance': 'financeTitleBalanceSettlement',
+  'liquidacion de saldo': 'financeTitleBalanceSettlement',
+  'liquidacion de deuda': 'financeTitleBalanceSettlement',
+  'balance settlement': 'financeTitleBalanceSettlement',
+  'liquidacion de pareja': 'financeTitlePartnerSettlement',
+  'supermercado': 'financeTitleSupermarket',
+  'supermarket': 'financeTitleSupermarket',
+  'compras del super': 'financeTitleSupermarket',
+  'compra del super': 'financeTitleSupermarket',
+  'compras del supermercado': 'financeTitleSupermarket',
+  'compra del supermercado': 'financeTitleSupermarket',
+  'compra de supermercado': 'financeTitleSupermarket',
+  'grocery shopping': 'financeTitleSupermarket',
+  'compras online': 'financeTitleOnlineShopping',
+  'online shopping': 'financeTitleOnlineShopping',
+  'mercadolibre': 'financeTitleOnlineShopping',
+  'sueldo': 'financeTitleSalary',
+  'salario': 'financeTitleSalary',
+  'salary': 'financeTitleSalary',
+  'alquiler': 'financeTitleRent',
+  'alquler': 'financeTitleRent',
+  'rent': 'financeTitleRent',
+  'expensas': 'financeTitleBuildingFees',
+  'building fees': 'financeTitleBuildingFees',
+  'gas': 'financeTitleGas',
+  'luz': 'financeTitleElectricity',
+  'electricidad': 'financeTitleElectricity',
+  'electricity': 'financeTitleElectricity',
+  'agua': 'financeTitleWater',
+  'water': 'financeTitleWater',
+  'internet': 'financeTitleInternet',
+  'netflix': 'financeTitleNetflix',
+  'pelis': 'financeTitleMovies',
+  'peliculas': 'financeTitleMovies',
+  'movies': 'financeTitleMovies',
+  'seguro': 'financeTitleInsurance',
+  'srguro': 'financeTitleInsurance',
+  'insurance': 'financeTitleInsurance',
+  'celu': 'financeTitlePhone',
+  'celular': 'financeTitlePhone',
+  'phone': 'financeTitlePhone',
+};
 
 /// true si [categoryId] es una categoría de finanzas con nombre traducido
 /// (gasto o ingreso, incluidos alias viejos como `compras` o `alquiler`).

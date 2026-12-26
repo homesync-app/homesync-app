@@ -5,13 +5,16 @@ import 'package:homesync_client/core/theme/app_colors.dart';
 import 'package:homesync_client/core/theme/app_design_tokens.dart';
 import 'package:homesync_client/core/theme/app_spacing.dart';
 import 'package:homesync_client/core/theme/app_theme_extension.dart';
+import 'package:homesync_client/features/expenses/presentation/providers/expense_provider.dart';
+import 'package:homesync_client/features/expenses/presentation/providers/month_pace_provider.dart';
 import 'package:homesync_client/features/expenses/presentation/providers/trend_provider.dart';
+import 'package:homesync_client/features/household/presentation/providers/household_providers.dart';
 import 'package:homesync_client/l10n/generated/app_localizations.dart';
 import 'package:homesync_client/shared/widgets/animated_amount.dart';
 import 'package:intl/intl.dart';
 
-/// Mini gráfico de barras con el gasto de los últimos 6 meses y el delta
-/// contra el mes anterior. Se oculta solo hasta tener al menos dos meses con
+/// Mini gráfico de barras con el gasto de los últimos 6 meses, el cierre
+/// estimado y la comparación con el mes anterior. Se oculta solo hasta tener al menos dos meses con
 /// datos (recién instalada la app no aporta nada).
 class SpendTrendCard extends ConsumerWidget {
   const SpendTrendCard({super.key});
@@ -31,31 +34,39 @@ class SpendTrendCard extends ConsumerWidget {
     final localeTag = Localizations.localeOf(context).toString();
 
     final current = points.last;
-    final previous = points[points.length - 2];
     final maxSpent = points
         .map((p) => p.spent)
         .fold<double>(0, (max, v) => v > max ? v : max);
 
+    // Contra la misma altura del mes pasado: comparar un mes a medias con uno
+    // entero siempre daba "gastaste menos".
+    final pace = ref.watch(monthPaceProvider).value;
+    final delta = pace?.deltaPercent;
+    final estimate = pace?.estimateClose(
+      pending: ref.watch(monthlyProjectionProvider).value?.pending ?? 0,
+    );
+
+    // En economía dividida el total es la parte de cada uno, distinta del
+    // "Total previsto", que suma lo que salió de su bolsillo.
+    final isMyShare =
+        ref.watch(householdCapabilitiesProvider).showExpensesSplit &&
+            ref.watch(currentHouseholdProvider).value?.financeMode != 'shared';
+
     String? deltaText;
     Color deltaColor = theme.textSecondary;
     IconData? deltaIcon;
-    if (previous.spent > 0 && current.spent > 0) {
-      final pct =
-          (((current.spent - previous.spent) / previous.spent) * 100).round();
-      final rawMonth = DateFormat.MMMM(localeTag).format(previous.month);
-      final monthName = rawMonth.isEmpty
-          ? rawMonth
-          : rawMonth[0].toUpperCase() + rawMonth.substring(1);
-      if (pct <= -1) {
-        deltaText = t.trendDeltaDown(pct.abs(), monthName);
+    if (pace != null && delta != null) {
+      final monthName = DateFormat.MMMM(localeTag).format(pace.previousMonth);
+      if (delta <= -1) {
+        deltaText = t.trendPaceDown(delta.abs(), monthName);
         deltaColor = AppColors.success;
         deltaIcon = Icons.trending_down_rounded;
-      } else if (pct >= 1) {
-        deltaText = t.trendDeltaUp(pct, monthName);
+      } else if (delta >= 1) {
+        deltaText = t.trendPaceUp(delta, monthName);
         deltaColor = AppColors.warning;
         deltaIcon = Icons.trending_up_rounded;
       } else {
-        deltaText = t.trendDeltaFlat(monthName);
+        deltaText = t.trendPaceFlat(monthName);
         deltaIcon = Icons.trending_flat_rounded;
       }
     }
@@ -79,34 +90,12 @@ class SpendTrendCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    t.trendTitle,
-                    style: AppTypography.eyebrow.copyWith(
-                      fontSize: 10.5,
-                      color: theme.textSecondary,
-                    ),
-                  ),
-                ),
-                if (deltaText != null) ...[
-                  Icon(deltaIcon, size: 14, color: deltaColor),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      deltaText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.caption.copyWith(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: deltaColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+            Text(
+              t.trendTitle,
+              style: AppTypography.eyebrow.copyWith(
+                fontSize: 10.5,
+                color: theme.textSecondary,
+              ),
             ),
             const SizedBox(height: 12),
             SizedBox(
@@ -133,15 +122,19 @@ class SpendTrendCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  t.trendCurrentMonthLabel,
-                  style: AppTypography.caption.copyWith(
-                    fontSize: 11,
-                    color: theme.textMuted,
+                Expanded(
+                  child: Text(
+                    isMyShare
+                        ? t.trendCurrentMonthLabel
+                        : t.trendCurrentMonthTotalLabel,
+                    style: AppTypography.caption.copyWith(
+                      fontSize: 11,
+                      color: theme.textMuted,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 AnimatedAmount(
                   value: current.spent.roundToDouble(),
                   locale: localeTag,
@@ -155,6 +148,53 @@ class SpendTrendCard extends ConsumerWidget {
                 ),
               ],
             ),
+            if (estimate != null) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      isMyShare
+                          ? t.trendEstimatedCloseShare
+                          : t.trendEstimatedClose,
+                      style: AppTypography.caption.copyWith(
+                        fontSize: 11,
+                        color: theme.textMuted,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    currency.format(estimate),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: theme.textSecondary,
+                      fontFeatures: kTabularFigures,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (deltaText != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(deltaIcon, size: 14, color: deltaColor),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      deltaText,
+                      style: AppTypography.caption.copyWith(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: deltaColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

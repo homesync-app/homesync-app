@@ -21,18 +21,49 @@ final categoryBudgetsProvider =
   final isSharedEconomy = household?.financeMode == 'shared';
 
   final client = Supabase.instance.client;
-  final base = client
-      .from('category_budgets')
-      .select()
-      .eq('household_id', householdId);
+  final base =
+      client.from('category_budgets').select().eq('household_id', householdId);
   final rows = await (isSharedEconomy
       ? base.isFilter('owner_user_id', null)
       : base.eq('owner_user_id', userId));
 
   return (rows as List<dynamic>)
       .whereType<Map>()
-      .map((row) => CategoryBudgetModel.fromJson(Map<String, dynamic>.from(row)))
+      .map(
+          (row) => CategoryBudgetModel.fromJson(Map<String, dynamic>.from(row)))
       .toList(growable: false);
+});
+
+typedef CategorySpendReader = Future<Map<String, double>> Function(
+  DateTime start,
+  DateTime end,
+);
+
+/// Gasto por categoría entre dos fechas (el final no se incluye).
+final categorySpendReaderProvider = Provider<CategorySpendReader>((ref) {
+  return (start, end) async {
+    final householdId = await ref.read(householdIdProvider.future);
+    if (householdId == null) return const {};
+
+    final response = await Supabase.instance.client.rpc(
+      'get_category_spend_v1',
+      params: {
+        'p_household_id': householdId,
+        'p_month_start': start.toUtc().toIso8601String(),
+        'p_month_end': end.toUtc().toIso8601String(),
+      },
+    );
+
+    final result = <String, double>{};
+    if (response is List) {
+      for (final row in response.whereType<Map>()) {
+        final category = row['category']?.toString() ?? 'other';
+        final spent = (row['spent'] as num?)?.toDouble() ?? 0;
+        result[category] = (result[category] ?? 0) + spent;
+      }
+    }
+    return result;
+  };
 });
 
 /// Gasto del mes por categoría con semántica de "mi parte" por modo (RPC
@@ -48,27 +79,10 @@ final categorySpendProvider =
   await ref.watch(combinedFeedControllerProvider.future);
 
   final now = DateTime.now();
-  final monthStart = DateTime(now.year, now.month);
-  final monthEnd = DateTime(now.year, now.month + 1);
-
-  final response = await Supabase.instance.client.rpc(
-    'get_category_spend_v1',
-    params: {
-      'p_household_id': householdId,
-      'p_month_start': monthStart.toUtc().toIso8601String(),
-      'p_month_end': monthEnd.toUtc().toIso8601String(),
-    },
+  return ref.watch(categorySpendReaderProvider)(
+    DateTime(now.year, now.month),
+    DateTime(now.year, now.month + 1),
   );
-
-  final result = <String, double>{};
-  if (response is List) {
-    for (final row in response.whereType<Map>()) {
-      final category = row['category']?.toString() ?? 'other';
-      final spent = (row['spent'] as num?)?.toDouble() ?? 0;
-      result[category] = (result[category] ?? 0) + spent;
-    }
-  }
-  return result;
 });
 
 /// Presupuestos + gasto del mes, ordenados por urgencia (mayor % primero).

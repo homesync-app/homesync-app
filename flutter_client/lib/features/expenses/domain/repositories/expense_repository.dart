@@ -18,6 +18,13 @@ abstract class ExpenseRepository {
     String householdId,
   );
 
+  /// Todos los movimientos de un mes calendario (hora local), con pagador y
+  /// división, del más nuevo al más viejo.
+  Future<Either<Failure, List<ExpenseModel>>> getExpensesForMonth(
+    String householdId,
+    DateTime month,
+  );
+
   Future<Either<Failure, Map<String, dynamic>>> getExpenseWithSplits(
     String expenseId,
   );
@@ -47,6 +54,10 @@ abstract class ExpenseRepository {
     List<Map<String, dynamic>>? splits,
     String? receiptPath,
     String? poolId,
+
+    /// Clave estable por intento de carga: reintentar con la misma clave cae
+    /// sobre el mismo gasto en vez de duplicarlo.
+    String? requestId,
   });
 
   Future<Either<Failure, void>> deleteExpense(String id);
@@ -85,4 +96,7 @@ abstract class ExpenseRepository {
     required DateTime month,
   });
   Future<Either<Failure, Unit>> deletePlannedExpense(String id);
+
+  /// Deshace [deletePlannedExpense]: el vencimiento vuelve a pendiente.
+  Future<Either<Failure, Unit>> restorePlannedExpense(String id);
 }

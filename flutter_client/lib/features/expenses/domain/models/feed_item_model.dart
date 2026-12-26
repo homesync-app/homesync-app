@@ -1,4 +1,5 @@
 import 'package:homesync_client/core/theme/category_mapping.dart';
+import 'package:homesync_client/features/expenses/domain/utils/expense_dates.dart';
 
 class FeedItemModel {
   final String recordType; // 'expense' or 'planned'
@@ -34,8 +35,12 @@ class FeedItemModel {
   });
 
   factory FeedItemModel.fromJson(Map<String, dynamic> map) {
+    final recordType = map['record_type'] as String? ?? 'expense';
+    final date = recordType == 'planned'
+        ? parseDueDay(map['date'])
+        : parseExpenseInstant(map['date']);
     return FeedItemModel(
-      recordType: map['record_type'] as String? ?? 'expense',
+      recordType: recordType,
       transactionType: map['transaction_type'] as String? ?? 'expense',
       id: map['id'] as String? ?? '',
       title: map['title'] as String? ?? 'Movimiento',
@@ -47,7 +52,7 @@ class FeedItemModel {
       payerEmail: map['payer_email'] as String?,
       payerFullName: map['payer_full_name'] as String?,
       payerAvatarUrl: map['payer_avatar_url'] as String?,
-      date: DateTime.tryParse(map['date'] as String? ?? '') ?? DateTime.now(),
+      date: date ?? DateTime.now(),
       status: map['status'] as String? ?? 'paid',
     );
   }
@@ -57,15 +62,18 @@ class FeedItemModel {
   bool get isPending => status == 'pending';
   bool get isSettlement => transactionType == 'settlement';
 
-  String get payerDisplayName {
+  /// Primer nombre de quien pagó, o null si no se conoce.
+  String? get payerName {
     if (payerFullName != null && payerFullName!.isNotEmpty) {
       return payerFullName!.split(' ').first;
     }
     if (payerEmail != null && payerEmail!.isNotEmpty) {
       return payerEmail!.split('@').first;
     }
-    return 'Alguien';
+    return null;
   }
+
+  String get payerDisplayName => payerName ?? 'Alguien';
 
   String get formattedAmount => '\$${amount.toStringAsFixed(2)}';
 

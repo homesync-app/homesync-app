@@ -93,6 +93,7 @@ class _GatedExpenseRepository implements ExpenseRepository {
     List<Map<String, dynamic>>? splits,
     String? receiptPath,
     String? poolId,
+    String? requestId,
   }) =>
       throw UnimplementedError();
   @override
@@ -132,6 +133,17 @@ class _GatedExpenseRepository implements ExpenseRepository {
   Future<Either<Failure, List<FeedItemModel>>> getMonthlyPendingPlannedExpenses(
           String householdId, {required DateTime month,}) async =>
       const Right([]);
+  @override
+  Future<Either<Failure, List<ExpenseModel>>> getExpensesForMonth(
+    String householdId,
+    DateTime month,
+  ) async =>
+      const Right([]);
+
+  @override
+  Future<Either<Failure, Unit>> restorePlannedExpense(String id) async =>
+      const Right(unit);
+
   @override
   Future<Either<Failure, Unit>> deletePlannedExpense(String id) =>
       throw UnimplementedError();

@@ -58,6 +58,10 @@ Documento de referencia con el grafo completo de dependencias entre providers de
 | `expenseRepositoryProvider` | `@riverpod ExpenseRepository` | watches `supabaseClientProvider` | Repositorio de gastos |
 | `expenseControllerProvider` | `@riverpod ExpenseController` | watches `householdIdProvider`; reads `expenseRepositoryProvider`, `isOnlineProvider` | Controlador de gastos |
 | `combinedFeedControllerProvider` | `@riverpod CombinedFeedController` | watches `householdIdProvider`, `expenseRepositoryProvider` | Feed combinado (gastos + ingresos) |
+| `monthMovementsProvider(mes)` | `FutureProvider.autoDispose.family` | watches `householdIdProvider`, `combinedFeedControllerProvider`, `expenseRepositoryProvider` | Todos los movimientos de un mes (historial) |
+| `movementMemoryProvider` | `Provider.autoDispose` | watches `combinedFeedControllerProvider` | Títulos ya cargados, para sugerir en el formulario |
+| `monthPaceProvider` | `FutureProvider.autoDispose` | watches `monthlySpendTrendProvider`, `categorySpendReaderProvider` | Mes en curso contra la misma altura del anterior y base del cierre estimado |
+| `budgetAlertsProvider` | `FutureProvider.autoDispose` | watches `premiumProvider`, `categoryBudgetStatusesProvider` | Presupuestos cerca del tope o pasados, sin los descartados este mes |
 | `expenseBalancesProvider` | `@Riverpod(keepAlive) ExpenseBalances` | watches `householdIdProvider` | Balances de gastos (persistente) |
 | `personalFinanceSummaryProvider` | `@riverpod PersonalFinanceSummary` | reads `currentUserIdProvider`; watches `householdIdProvider` | Resumen financiero personal |
 | `monthlyProjectionProvider` | `@riverpod MonthlyProjectionData` | watches `combinedFeedControllerProvider`, `householdMembersProvider` | Proyección mensual |

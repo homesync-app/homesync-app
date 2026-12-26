@@ -1,3 +1,5 @@
+import 'package:homesync_client/features/expenses/domain/utils/expense_dates.dart';
+
 class ExpenseTemplateModel {
   final String id;
   final String householdId;
@@ -62,7 +64,7 @@ class ExpenseTemplateModel {
           ? DateTime.parse(json['updated_at'] as String)
           : null,
       nextExecutionDate: json['next_execution_date'] != null
-          ? DateTime.parse(json['next_execution_date'] as String)
+          ? parseDueDay(json['next_execution_date'])
           : null,
     );
   }
@@ -83,7 +85,8 @@ class ExpenseTemplateModel {
       'type': type,
       'goal_id': goalId,
       if (nextExecutionDate != null)
-        'next_execution_date': nextExecutionDate!.toIso8601String(),
+        'next_execution_date':
+            nextExecutionDate!.toIso8601String().split('T').first,
     };
   }
 

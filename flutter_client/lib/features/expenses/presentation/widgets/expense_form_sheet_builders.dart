@@ -58,10 +58,10 @@ extension _ExpenseFormBuilders on _ExpenseFormSheetState {
 
   Widget _buildHeader(BuildContext context) {
     return ExpenseFormHeader(
-      isEditing: widget.expense != null,
+      isEditing: _editing != null,
       isIncome: _isIncome,
       onClose: () => _closeSheet(),
-      onDelete: widget.expense != null ? _confirmDelete : null,
+      onDelete: _editing != null ? _confirmDelete : null,
     );
   }
 
@@ -160,6 +160,90 @@ extension _ExpenseFormBuilders on _ExpenseFormSheetState {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// Movimientos anteriores que empiezan como lo que se está escribiendo. Un
+  /// toque completa título, monto, categoría y reparto.
+  Widget _buildTitleSuggestions(BuildContext context) {
+    if (widget.expense != null) return const SizedBox.shrink();
+    final memory = ref.watch(movementMemoryProvider);
+    if (_appliedMemory != null) return const SizedBox.shrink();
+    final t = AppLocalizations.of(context);
+    // Dos títulos genéricos distintos pueden mostrarse igual ("Supermercado").
+    final matches = <String, LearnedMovement>{};
+    for (final match in suggestMovements(memory, _titleController.text)) {
+      final title = localizedFinanceTitle(
+        t,
+        title: match.title,
+        category: match.category,
+      );
+      matches.putIfAbsent(title, () => match);
+    }
+    if (matches.isEmpty) return const SizedBox.shrink();
+
+    final theme = context.theme;
+    final currency = ref.watch(currencyProvider);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final MapEntry(key: title, value: match) in matches.entries)
+            Builder(
+              builder: (context) {
+                final amount = currency.format(match.amount);
+                return AnimatedPress(
+                  onTap: () => _applyMemory(match, title),
+                  scale: 0.97,
+                  semanticLabel: t.expensesFormSuggestionSemantic(
+                    title,
+                    amount,
+                  ),
+                  excludeChildSemantics: true,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadii.pill),
+                      border: Border.all(
+                        color: theme.border.withValues(alpha: 0.85),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.caption.copyWith(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: theme.textPrimary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          amount,
+                          style: AppTypography.caption.copyWith(
+                            fontSize: 13,
+                            color: theme.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );
@@ -430,7 +514,7 @@ extension _ExpenseFormBuilders on _ExpenseFormSheetState {
                           const Icon(Icons.check_circle_rounded, size: 20),
                           const SizedBox(width: 8),
                           Text(
-                            widget.expense != null
+                            _editing != null
                                 ? t.expensesFormSaveButtonUpdated
                                 : (_isIncome
                                     ? t.expensesFormSavedIncome
