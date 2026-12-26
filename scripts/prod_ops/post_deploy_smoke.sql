@@ -16,8 +16,13 @@ BEGIN
     RAISE EXCEPTION 'Missing function: public.get_expense_balance(uuid)';
   END IF;
 
-  IF to_regprocedure('public.save_expense_v4(uuid,uuid,text,numeric,text,uuid,timestamp with time zone,text,text,boolean,text,jsonb,text,uuid)') IS NULL THEN
-    RAISE EXCEPTION 'Missing function: public.save_expense_v4(..., p_receipt_path text, p_pool_id uuid)';
+  IF to_regprocedure('public.save_expense_v4(uuid,uuid,text,numeric,text,uuid,timestamp with time zone,text,text,boolean,text,jsonb,text,uuid,text)') IS NULL THEN
+    RAISE EXCEPTION 'Missing function: public.save_expense_v4(..., p_pool_id uuid, p_request_id text)';
+  END IF;
+
+  -- Con las dos firmas a la vez, la llamada de la app sin p_request_id es ambigua.
+  IF to_regprocedure('public.save_expense_v4(uuid,uuid,text,numeric,text,uuid,timestamp with time zone,text,text,boolean,text,jsonb,text,uuid)') IS NOT NULL THEN
+    RAISE EXCEPTION 'Legacy overloaded save_expense_v4 signature still exists';
   END IF;
 
   IF to_regprocedure('public.get_home_bootstrap(integer,integer,integer)') IS NULL THEN
