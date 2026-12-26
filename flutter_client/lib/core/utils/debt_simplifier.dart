@@ -24,9 +24,12 @@ class SimplifiedDebt {
 }
 
 class DebtSimplifier {
+  /// [tolerance] es el redondeo que no vale la pena reclamar
+  /// (`AppCurrency.settledTolerance`): sin él aparecían deudas de "$ 0".
   static List<SimplifiedDebt> simplify(
-    List<HouseholdBalanceModel> balances,
-  ) {
+    List<HouseholdBalanceModel> balances, {
+    double tolerance = 0.01,
+  }) {
     final creditors = <_BalanceEntry>[];
     final debtors = <_BalanceEntry>[];
 
@@ -54,7 +57,7 @@ class DebtSimplifier {
       final transfer =
           creditor.amount < debtor.amount ? creditor.amount : debtor.amount;
 
-      if (transfer > 0.01) {
+      if (transfer > tolerance) {
         result.add(
           SimplifiedDebt(
             fromUserId: debtor.userId,

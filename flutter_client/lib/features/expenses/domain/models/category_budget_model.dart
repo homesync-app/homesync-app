@@ -44,4 +44,7 @@ class CategoryBudgetStatus {
   bool get isNearLimit => progress >= 0.8 && progress <= 1.0;
 
   bool get isOverLimit => progress > 1.0;
+
+  /// Vale la pena avisar: queda menos del 20% del tope, o ya se pasó.
+  bool get needsAttention => isNearLimit || isOverLimit;
 }

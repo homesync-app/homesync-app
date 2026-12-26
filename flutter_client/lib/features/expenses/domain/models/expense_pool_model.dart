@@ -1,3 +1,5 @@
+import 'package:homesync_client/features/expenses/domain/utils/expense_dates.dart';
+
 /// Fondo de gasto (modo convivencia): agrupa gastos compartidos de un evento
 /// ("Asado", "Viaje") sin sacarlos del balance global del hogar.
 class ExpensePoolModel {
@@ -140,8 +142,7 @@ class PoolSummary {
               amount: (row['amount'] as num?)?.toDouble() ?? 0,
               category: row['category']?.toString(),
               type: row['type']?.toString() ?? 'expense',
-              paidAt: DateTime.tryParse(row['paid_at']?.toString() ?? '') ??
-                  DateTime.now(),
+              paidAt: parseExpenseInstant(row['paid_at']) ?? DateTime.now(),
               payerName: row['payer_name']?.toString(),
             ),
       ],

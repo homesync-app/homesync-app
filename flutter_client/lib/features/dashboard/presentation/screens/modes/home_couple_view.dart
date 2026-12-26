@@ -289,10 +289,12 @@ class _HomeCoupleViewState extends ConsumerState<HomeCoupleView>
           balances.where((b) => b.userId == currentUserId).firstOrNull;
       if (myBalanceModel != null) myExpenseBalance = myBalanceModel.balance;
     });
+    final tolerance = ref.watch(currencyProvider).settledTolerance;
     final displayedExpenseBalance =
         _optimisticExpenseBalance ?? myExpenseBalance;
 
-    if (_optimisticExpenseBalance != null && myExpenseBalance.abs() <= 10.0) {
+    if (_optimisticExpenseBalance != null &&
+        myExpenseBalance.abs() <= tolerance) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         setState(() => _optimisticExpenseBalance = null);
@@ -333,6 +335,7 @@ class _HomeCoupleViewState extends ConsumerState<HomeCoupleView>
           balance: 0,
           partnerName: partnerName,
           formatAmount: currency.format,
+          tolerance: currency.settledTolerance,
           onMovements: () => _goTo(MainTab.expenses),
           shared: true,
           monthlySpent: month.spent,
@@ -344,11 +347,12 @@ class _HomeCoupleViewState extends ConsumerState<HomeCoupleView>
       balance: displayedExpenseBalance,
       partnerName: partnerName,
       formatAmount: currency.format,
+      tolerance: currency.settledTolerance,
       onMovements: () => _goTo(MainTab.expenses),
       justSettled: _settlementJustCompleted,
       // Solo quien debe registra el pago; a quien tiene plata a favor no le
       // toca hacer nada (se salda cuando el otro paga).
-      onSettle: partner != null && displayedExpenseBalance < -10.0
+      onSettle: partner != null && displayedExpenseBalance < -tolerance
           ? () => _showSettlementDialog(
                 partnerId: partner.userId,
                 partnerName: partner.displayName,

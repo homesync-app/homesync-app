@@ -600,7 +600,7 @@ expense_templates.id ← planned_expenses.template_id
 ### Finance
 | Funcion | Retorna | Proposito |
 |---------|---------|-----------|
-| save_expense_v4(...) | UUID | Crea/actualiza gasto + splits |
+| save_expense_v4(..., p_request_id) | UUID | Crea/actualiza gasto + splits; con `p_request_id` un reintento no duplica |
 | get_combined_feed(p_household_id, p_limit, p_offset) | TABLE | Feed unificado de gastos |
 | get_filtered_expenses(...) | TABLE | Gastos filtrados |
 | get_expense_balance(p_household_id) | TABLE | Balance por miembro |

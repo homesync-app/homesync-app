@@ -26,7 +26,10 @@ class AppSnackBar {
   }) {
     if (!context.mounted) return;
 
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    // Con el contexto del propio navegador (el que usa una hoja que ya se
+    // cerró) el overlay no está arriba sino adentro.
+    final overlay = Overlay.maybeOf(context, rootOverlay: true) ??
+        Navigator.maybeOf(context, rootNavigator: true)?.overlay;
     if (overlay == null) return;
 
     // Mensaje duplicado: en vez de re-crear la pill, la viva tiembla con un
@@ -64,15 +67,13 @@ class AppSnackBar {
         bottomOffset: bottomOffset,
         onAction: onAction,
         onDismissed: () {
-          if (_activeEntry == entry) {
-            _activeEntry = null;
-            _activeMessage = null;
-            _activeToastKey = null;
-            isVisible.value = false;
-          }
-          if (entry.mounted) {
-            entry.remove();
-          }
+          // Otro aviso ya lo reemplazó y lo quitó: sacarlo dos veces falla.
+          if (_activeEntry != entry) return;
+          _activeEntry = null;
+          _activeMessage = null;
+          _activeToastKey = null;
+          isVisible.value = false;
+          entry.remove();
         },
       ),
     );

@@ -19,6 +19,7 @@ import '../../domain/models/expense_model.dart';
 import '../../domain/models/expense_template_model.dart';
 import '../../domain/models/feed_item_model.dart';
 import '../../domain/repositories/expense_repository.dart';
+import '../../domain/utils/expense_dates.dart';
 
 class SupabaseExpenseRepository
     with RepositoryErrorHandler
@@ -208,6 +209,53 @@ class SupabaseExpenseRepository
   }
 
   @override
+  Future<Either<Failure, List<ExpenseModel>>> getExpensesForMonth(
+    String householdId,
+    DateTime month,
+  ) async {
+    return executeWithHandling(
+      () async {
+        final currentUserId = await AppIdentityService.instance.refresh();
+        final from = DateTime(month.year, month.month);
+        final to = DateTime(month.year, month.month + 1);
+        if (_isAdminTestingActive) {
+          // La vista QA no pasa por la policy: alcanza con lo reciente.
+          final recent = await getRecentExpenses(householdId);
+          return recent.fold(
+            (failure) => throw failure,
+            (items) => items
+                .where(
+                  (item) =>
+                      !item.paidAt.isBefore(from) && item.paidAt.isBefore(to),
+                )
+                .toList(),
+          );
+        }
+        // Sin RPC: la policy de `expenses` ya filtra lo privado de otros.
+        final rows = await _client
+            .from('expenses')
+            .select('''
+            *,
+            users:users!expenses_paid_by_fkey(email, full_name, avatar_url),
+            expense_splits(*, users:users!expense_splits_user_id_fkey(email, full_name, avatar_url))
+          ''')
+            .eq('household_id', householdId)
+            .gte('paid_at', from.toUtc().toIso8601String())
+            .lt('paid_at', to.toUtc().toIso8601String())
+            .order('paid_at', ascending: false)
+            .limit(1000);
+        return (rows as List)
+            .map((row) => Map<String, dynamic>.from(row as Map))
+            .where((row) => _isVisibleExpenseRowForUser(row, currentUserId))
+            .map(ExpenseModel.fromJson)
+            .toList();
+      },
+      context: 'SupabaseExpenseRepository.getExpensesForMonth',
+      isOnline: _isOnline,
+    );
+  }
+
+  @override
   Future<Either<Failure, Map<String, dynamic>>> getExpenseWithSplits(
     String expenseId,
   ) async {
@@ -304,6 +352,7 @@ class SupabaseExpenseRepository
     List<Map<String, dynamic>>? splits,
     String? receiptPath,
     String? poolId,
+    String? requestId,
   }) async {
     return executeWithHandling(
       () async {
@@ -324,7 +373,7 @@ class SupabaseExpenseRepository
             'p_amount': amount,
             'p_category': category,
             'p_paid_by': paidBy,
-            'p_paid_at': paidAt.toIso8601String(),
+            'p_paid_at': paidAt.toUtc().toIso8601String(),
             'p_description': description,
             'p_split_type': splitType.name,
             'p_is_shared':
@@ -332,8 +381,9 @@ class SupabaseExpenseRepository
             'p_type': type,
             'p_splits': splits,
             'p_receipt_path': receiptPath,
-            // El QA admin bridge no conoce fondos; solo la RPC real.
+            // El QA admin bridge no conoce fondos ni reintentos.
             if (!_isAdminTestingActive) 'p_pool_id': poolId,
+            if (!_isAdminTestingActive) 'p_request_id': requestId,
             if (_isAdminTestingActive) 'p_actor_user_id': userId,
           },
         );
@@ -361,7 +411,7 @@ class SupabaseExpenseRepository
               'p_amount': amount,
               'p_category': category,
               'p_paid_by': paidBy,
-              'p_paid_at': paidAt.toIso8601String(),
+              'p_paid_at': paidAt.toUtc().toIso8601String(),
               'p_description': description,
               'p_split_type': splitType.name,
               'p_is_shared': splitType != SplitType.personal &&
@@ -370,6 +420,7 @@ class SupabaseExpenseRepository
               'p_splits': splits,
               'p_receipt_path': receiptPath,
               'p_pool_id': poolId,
+              'p_request_id': requestId,
             },
           ),
         );
@@ -391,9 +442,11 @@ class SupabaseExpenseRepository
       onOffline: () async {
         await _queueAction(
           OfflineAction(
-            type: OfflineActionType.tableDelete,
-            target: 'expenses',
-            filters: [OfflineFilter(column: 'id', value: id)],
+            // La misma RPC que con conexión: también limpia la actividad y
+            // los avisos del gasto.
+            type: OfflineActionType.rpc,
+            target: 'delete_expense_v1',
+            params: {'p_expense_id': id},
           ),
         );
       },
@@ -563,7 +616,7 @@ class SupabaseExpenseRepository
           params: {
             'p_planned_id': plannedId,
             'p_amount': amount,
-            'p_paid_at': paidAt.toIso8601String(),
+            'p_paid_at': paidAt.toUtc().toIso8601String(),
             'p_paid_by': paidBy,
           },
         );
@@ -604,7 +657,7 @@ class SupabaseExpenseRepository
             params: {
               'p_planned_id': plannedId,
               'p_amount': amount,
-              'p_paid_at': paidAt.toIso8601String(),
+              'p_paid_at': paidAt.toUtc().toIso8601String(),
               'p_paid_by': paidBy,
             },
           ),
@@ -656,7 +709,9 @@ class SupabaseExpenseRepository
   }) async {
     return executeWithHandling(
       () async {
-        final monthStart = DateTime(month.year, month.month, 1);
+        // Desde el mes anterior: lo que venció hace poco y no se pagó sigue
+        // siendo plata que va a salir.
+        final from = DateTime(month.year, month.month - 1, 1);
         final nextMonthStart = DateTime(month.year, month.month + 1, 1);
         final currentUserId = await AppIdentityService.instance.refresh();
         final householdResponse = await _client
@@ -688,7 +743,7 @@ class SupabaseExpenseRepository
           ''')
             .eq('household_id', householdId)
             .eq('status', 'pending')
-            .gte('due_date', monthStart.toIso8601String().split('T').first)
+            .gte('due_date', from.toIso8601String().split('T').first)
             .lt('due_date', nextMonthStart.toIso8601String().split('T').first)
             .order('due_date');
 
@@ -718,7 +773,7 @@ class SupabaseExpenseRepository
                 category: row['category'] as String?,
                 splitType: row['split_type'] as String?,
                 payerId: row['payer_default']?.toString() ?? '',
-                date: DateTime.tryParse('${row['due_date']}') ?? monthStart,
+                date: parseDueDay(row['due_date']) ?? DateTime.now(),
                 status: row['status'] as String? ?? 'pending',
               ),
             )
@@ -730,22 +785,29 @@ class SupabaseExpenseRepository
   }
 
   @override
-  Future<Either<Failure, Unit>> deletePlannedExpense(String id) async {
+  Future<Either<Failure, Unit>> deletePlannedExpense(String id) =>
+      _setPlannedStatus(id, 'skipped');
+
+  @override
+  Future<Either<Failure, Unit>> restorePlannedExpense(String id) =>
+      _setPlannedStatus(id, 'pending');
+
+  Future<Either<Failure, Unit>> _setPlannedStatus(String id, String status) {
     return executeWithHandling(
       () async {
         await _client
             .from('planned_expenses')
-            .update({'status': 'skipped'}).eq('id', id);
+            .update({'status': status}).eq('id', id);
         return unit;
       },
-      context: 'SupabaseExpenseRepository.deletePlannedExpense',
+      context: 'SupabaseExpenseRepository.setPlannedStatus($status)',
       isOnline: _isOnline,
       onOffline: () async {
         await _queueAction(
           OfflineAction(
             type: OfflineActionType.tableUpdate,
             target: 'planned_expenses',
-            values: {'status': 'skipped'},
+            values: {'status': status},
             filters: [OfflineFilter(column: 'id', value: id)],
           ),
         );

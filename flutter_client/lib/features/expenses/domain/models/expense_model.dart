@@ -1,4 +1,5 @@
 import 'package:homesync_client/core/theme/category_mapping.dart';
+import 'package:homesync_client/features/expenses/domain/utils/expense_dates.dart';
 
 class ExpenseSplitModel {
   final String userId;
@@ -68,6 +69,9 @@ class ExpenseModel {
   /// Fondo de gasto al que pertenece (modo convivencia); null = sin fondo.
   final String? poolId;
 
+  /// Quién lo cargó: solo esa persona puede editarlo. Null = todavía no se sabe.
+  final String? createdById;
+
   const ExpenseModel({
     required this.id,
     required this.title,
@@ -88,7 +92,40 @@ class ExpenseModel {
     this.splits,
     this.receiptPath,
     this.poolId,
+    this.createdById,
   });
+
+  /// Copia con los campos indicados. Un valor null conserva el actual.
+  ExpenseModel copyWith({
+    double? amount,
+    String? payerEmail,
+    String? payerFullName,
+    String? payerAvatarUrl,
+    List<ExpenseSplitModel>? splits,
+  }) {
+    return ExpenseModel(
+      id: id,
+      title: title,
+      titleKey: titleKey,
+      amount: amount ?? this.amount,
+      category: category,
+      householdId: householdId,
+      paidBy: paidBy,
+      paidAt: paidAt,
+      createdAt: createdAt,
+      payerEmail: payerEmail ?? this.payerEmail,
+      payerFullName: payerFullName ?? this.payerFullName,
+      payerAvatarUrl: payerAvatarUrl ?? this.payerAvatarUrl,
+      isShared: isShared,
+      type: type,
+      splitType: splitType,
+      description: description,
+      splits: splits ?? this.splits,
+      receiptPath: receiptPath,
+      poolId: poolId,
+      createdById: createdById,
+    );
+  }
 
   factory ExpenseModel.fromJson(Map<String, dynamic> map) {
     // Robustly handle joined user data
@@ -109,11 +146,10 @@ class ExpenseModel {
       category: map['category'] as String?,
       householdId: map['household_id'] as String? ?? '',
       paidBy: map['paid_by'] as String? ?? '',
-      paidAt: DateTime.tryParse(map['paid_at'] as String? ?? '') ??
-          DateTime.tryParse(map['created_at'] as String? ?? '') ??
+      paidAt: parseExpenseInstant(map['paid_at']) ??
+          parseExpenseInstant(map['created_at']) ??
           DateTime.now(),
-      createdAt: DateTime.tryParse(map['created_at'] as String? ?? '') ??
-          DateTime.now(),
+      createdAt: parseExpenseInstant(map['created_at']) ?? DateTime.now(),
       payerEmail: payerMap?['email'] as String?,
       payerFullName: payerMap?['full_name'] as String?,
       payerAvatarUrl: payerMap?['avatar_url'] as String?,
@@ -128,6 +164,7 @@ class ExpenseModel {
           .toList(),
       receiptPath: map['receipt_path'] as String?,
       poolId: map['pool_id'] as String?,
+      createdById: map['created_by_id'] as String?,
     );
   }
 
@@ -139,14 +176,15 @@ class ExpenseModel {
         'category': category,
         'household_id': householdId,
         'paid_by': paidBy,
-        'paid_at': paidAt.toIso8601String(),
-        'created_at': createdAt.toIso8601String(),
+        'paid_at': paidAt.toUtc().toIso8601String(),
+        'created_at': createdAt.toUtc().toIso8601String(),
         'is_shared': isShared,
         'type': type,
         'split_type': splitType,
         'description': description,
         'receipt_path': receiptPath,
         'pool_id': poolId,
+        'created_by_id': createdById,
       };
 
   // ── Display helpers ────────────────────────────────────────────────────────
@@ -155,15 +193,18 @@ class ExpenseModel {
   bool get isExpense => type == 'expense';
   bool get isSettlement => type == 'settlement';
 
-  String get payerDisplayName {
+  /// Primer nombre de quien pagó, o null si no se conoce.
+  String? get payerName {
     if (payerFullName != null && payerFullName!.isNotEmpty) {
       return payerFullName!.split(' ').first;
     }
     if (payerEmail != null && payerEmail!.isNotEmpty) {
       return payerEmail!.split('@').first;
     }
-    return 'Alguien';
+    return null;
   }
+
+  String get payerDisplayName => payerName ?? 'Alguien';
 
   String get formattedAmount => '\$${amount.toStringAsFixed(2)}';
 

@@ -53,7 +53,9 @@ class ExpenseSplitBuilder {
       // creating the expense"), so the split is stable regardless of who loads
       // or pays it. Falls back to an even split when there is no anchor.
       final anchorId = splitRatioAnchorId;
-      if (financeMembers.length == 2 && defaultRatio != 0.5 && anchorId != null) {
+      if (financeMembers.length == 2 &&
+          defaultRatio != 0.5 &&
+          anchorId != null) {
         final splits = financeMembers.map((member) {
           final isAnchor = member.userId == anchorId;
           final memberRatio = isAnchor ? defaultRatio : (1.0 - defaultRatio);
@@ -113,4 +115,30 @@ class ExpenseSplitBuilder {
 
     return const ExpenseSplitBuildResult(splits: []);
   }
+}
+
+/// Reparte [total] en la proporción de [weights]. Un total sin centavos se
+/// reparte sin centavos, y la última parte absorbe el redondeo para que la suma
+/// sea exacta.
+Map<String, double> splitInProportion(
+  double total,
+  Map<String, double> weights,
+) {
+  final weightSum = weights.values.fold<double>(0, (sum, w) => sum + w);
+  if (total <= 0 || weightSum <= 0) return const {};
+
+  final unitsPerPeso = total == total.roundToDouble() ? 1 : 100;
+  final totalUnits = (total * unitsPerPeso).round();
+  final result = <String, double>{};
+  var assigned = 0;
+  final entries = weights.entries.toList();
+  for (var i = 0; i < entries.length; i++) {
+    final units = i == entries.length - 1
+        ? totalUnits - assigned
+        // El margen evita que 7000 calculado como 6999,999… pierda un peso.
+        : (totalUnits * entries[i].value / weightSum + 1e-6).floor();
+    assigned += units;
+    result[entries[i].key] = units / unitsPerPeso;
+  }
+  return result;
 }

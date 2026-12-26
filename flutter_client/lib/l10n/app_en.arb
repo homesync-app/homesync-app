@@ -2303,9 +2303,100 @@
       }
     }
   },
+  "trendPaceDown": "{pct}% less than at this point in {month}",
+  "@trendPaceDown": {
+    "description": "Gasto de lo que va del mes contra el mes anterior hasta el mismo día.",
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "trendPaceUp": "{pct}% more than at this point in {month}",
+  "@trendPaceUp": {
+    "description": "Gasto de lo que va del mes contra el mes anterior hasta el mismo día.",
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "trendPaceFlat": "Same as at this point in {month}",
+  "@trendPaceFlat": {
+    "description": "Gasto de lo que va del mes contra el mes anterior hasta el mismo día.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "trendEstimatedClose": "Estimated month total",
+  "trendEstimatedCloseShare": "Your estimated share by month end",
+  "trendCurrentMonthTotalLabel": "Spent this month",
+  "budgetAlertNear": "{category}: {amount} left until month end",
+  "@budgetAlertNear": {
+    "description": "Aviso de un presupuesto con menos del 20% disponible.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAlertReached": "{category}: monthly limit reached",
+  "@budgetAlertReached": {
+    "description": "Aviso de un presupuesto usado por completo, sin pasarse.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAlertOver": "{category}: {amount} over the limit",
+  "@budgetAlertOver": {
+    "description": "Aviso de un presupuesto superado.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAlertMore": "{message} · and {count} more",
+  "@budgetAlertMore": {
+    "description": "Aviso del presupuesto más urgente cuando hay otros en la misma situación.",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expensesFormSuggestionSemantic": "Use {title}, {amount}, same as last time",
+  "@expensesFormSuggestionSemantic": {
+    "description": "Lector de pantalla: sugerencia de un movimiento ya cargado en el formulario.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "trendCurrentMonthLabel": "Your share spent this month",
-  "exportCsvTooltip": "Export month (CSV)",
-  "exportCsvEmpty": "No entries this month to export",
   "exportCsvShareSubject": "{month} finances — HomeSync",
   "@exportCsvShareSubject": {
     "placeholders": {
@@ -4633,7 +4724,7 @@
     }
   },
   "notifExpenseAddedTitle": "New transaction",
-  "notifExpenseAddedBody": "{actor} {kind, select, groceries{shopped at} other{spent on}} {title} ({amount})",
+  "notifExpenseAddedBody": "{actor} {kind, select, groceries{shopped at} income{logged the income} on_behalf{logged in your name} other{spent on}} {title} ({amount})",
   "@notifExpenseAddedBody": {
     "placeholders": {
       "actor": {
@@ -5346,5 +5437,82 @@
   "couplePersonalBalance": "Your balance with {name}",
   "savingsViewContributions": "View contributions",
   "expensesFormScanTicket": "Scan receipt",
-  "shoppingAlreadyListed": "{name} is already on the list."
+  "shoppingAlreadyListed": "{name} is already on the list.",
+  "commonUndo": "Undo",
+  "expensesFormSplitEvenly": "Split evenly",
+  "expensesDetailRepeat": "Repeat",
+  "expensesUndoSettlementAction": "Undo settlement",
+  "expensesUndoSettlementTitle": "Undo this settlement?",
+  "expensesUndoSettlementBody": "The {amount} payment is deleted and the debt shows up again.",
+  "@expensesUndoSettlementBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expensesUndoSettlementConfirm": "Undo",
+  "expensesUndoSettlementDone": "Settlement undone",
+  "expensesPlannedSkippedSnack": "Bill skipped",
+  "expensesPlannedUpdateError": "We couldn't save the change. Try again.",
+  "expensesHistoryTitle": "History",
+  "expensesHistoryOpen": "See history",
+  "expensesHistoryPreviousMonth": "Previous month",
+  "expensesHistoryNextMonth": "Next month",
+  "expensesHistorySearchHint": "Search by name, category or person",
+  "expensesHistoryFilterAll": "All",
+  "expensesHistoryFilterExpenses": "Expenses",
+  "expensesHistoryFilterIncomes": "Income",
+  "expensesHistoryFilterShared": "Shared",
+  "expensesHistoryFilterPersonal": "Personal",
+  "expensesHistorySpent": "Spent",
+  "expensesHistoryIncome": "Income: {amount}",
+  "@expensesHistoryIncome": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expensesHistoryCount": "{count, plural, =1{1 entry} other{{count} entries}}",
+  "@expensesHistoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expensesHistoryEmpty": "No entries in {month}",
+  "@expensesHistoryEmpty": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "expensesHistoryNoMatches": "Nothing matches your search",
+  "expensesHistoryClearFilters": "Clear filters",
+  "expensesHistoryLoadError": "We couldn't load the history.",
+  "expensesHistoryShareTooltip": "Share or export",
+  "expensesHistoryShareSummary": "Share summary",
+  "expensesHistoryExportCsv": "Export CSV",
+  "financeShareSpent": "Expenses: {amount}",
+  "@financeShareSpent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financeShareIncome": "Income: {amount}",
+  "@financeShareIncome": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financeShareCategories": "Where it went",
+  "financeSharePayers": "Who paid",
+  "financeShareOther": "Other"
 }

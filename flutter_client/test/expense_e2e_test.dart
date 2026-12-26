@@ -150,6 +150,7 @@ class MockExpenseRepository implements ExpenseRepository {
     List<Map<String, dynamic>>? splits,
     String? receiptPath,
     String? poolId,
+    String? requestId,
   }) async {
     _expenses.add(
       ExpenseModel(
@@ -249,6 +250,17 @@ class MockExpenseRepository implements ExpenseRepository {
   }) async {
     return const Right([]);
   }
+
+  @override
+  Future<Either<Failure, List<ExpenseModel>>> getExpensesForMonth(
+    String householdId,
+    DateTime month,
+  ) async =>
+      const Right([]);
+
+  @override
+  Future<Either<Failure, Unit>> restorePlannedExpense(String id) async =>
+      const Right(unit);
 
   @override
   Future<Either<Failure, Unit>> deletePlannedExpense(String id) async {

@@ -77,20 +77,27 @@ class AppSegmentedTabs extends StatelessWidget {
                         )!;
 
                         return Container(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 14,
+                          ),
                           decoration: BoxDecoration(
                             color: background,
                             borderRadius: BorderRadius.circular(AppRadii.lg),
                             border: Border.all(color: border),
                           ),
                           child: Center(
-                            child: Text(
-                              labels[index],
-                              style: TextStyle(
-                                color: foreground,
-                                fontSize: 14,
-                                fontWeight: weight,
-                                letterSpacing: 0,
+                            // Una sola línea: en 320 dp "Movimientos" se partía.
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                labels[index],
+                                style: TextStyle(
+                                  color: foreground,
+                                  fontSize: 14,
+                                  fontWeight: weight,
+                                  letterSpacing: 0,
+                                ),
                               ),
                             ),
                           ),

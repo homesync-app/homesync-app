@@ -10,6 +10,7 @@ import 'package:homesync_client/core/theme/app_theme_extension.dart';
 import 'package:homesync_client/core/utils/amount_input.dart';
 import 'package:homesync_client/core/utils/app_haptics.dart';
 import 'package:homesync_client/features/expenses/domain/models/feed_item_model.dart';
+import 'package:homesync_client/features/expenses/domain/utils/expense_dates.dart';
 import 'package:homesync_client/features/expenses/presentation/providers/expense_provider.dart';
 import 'package:homesync_client/features/household/domain/models/member.dart';
 import 'package:homesync_client/features/household/presentation/providers/household_providers.dart';
@@ -312,7 +313,8 @@ class _PlannedExpensePaymentSheetState
               firstDate: DateTime.now().subtract(const Duration(days: 60)),
               lastDate: DateTime.now().add(const Duration(days: 30)),
             );
-            if (picked != null) setState(() => _paidAt = picked);
+            if (picked == null) return;
+            setState(() => _paidAt = expenseInstantForDay(picked));
           },
           child: Container(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -330,7 +332,10 @@ class _PlannedExpensePaymentSheetState
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  DateFormat('EEEE d, MMMM', 'es').format(_paidAt),
+                  DateFormat(
+                    'EEEE d, MMMM',
+                    Localizations.localeOf(context).toString(),
+                  ).format(_paidAt),
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: theme.textPrimary,

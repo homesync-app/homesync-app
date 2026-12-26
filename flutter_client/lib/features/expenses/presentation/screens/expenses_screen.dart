@@ -33,11 +33,12 @@ import 'package:homesync_client/shared/widgets/edge_fade.dart';
 import 'package:homesync_client/shared/widgets/expressive/expressive.dart';
 import 'package:homesync_client/shared/widgets/household_art.dart';
 import 'package:homesync_client/shared/widgets/premium_avatar_art.dart';
-import 'package:homesync_client/shared/widgets/premium_paywall.dart';
 import 'package:intl/intl.dart';
 
 import '../providers/estimated_income_provider.dart';
-import '../utils/expense_csv_exporter.dart';
+import '../providers/expense_detail_cache.dart';
+import '../utils/expense_actions.dart';
+import '../widgets/budget_alert_line.dart';
 import '../widgets/estimated_income_sheet.dart';
 import '../widgets/expense_detail_sheet.dart';
 import '../widgets/expense_form_sheet.dart';
@@ -46,6 +47,7 @@ import '../widgets/month_recap_sheet.dart';
 import '../widgets/planned_expense_payment_sheet.dart';
 import '../widgets/pool_section.dart';
 import '../widgets/recurring_expense_form_sheet.dart';
+import 'movement_history_screen.dart';
 import 'recurrentes_tab.dart';
 import 'savings_tab.dart';
 
@@ -253,6 +255,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
             // junto a la píldora del mes): el home de Finanzas queda
             // balance → movimientos, sin ruido intermedio.
 
+            // Excepción: un tope por pasarse o ya pasado sí se avisa acá.
+            const SliverToBoxAdapter(child: BudgetAlertLine()),
+
             // 2. FONDOS DE GASTO (solo convivencia)
             const SliverToBoxAdapter(child: PoolSection()),
 
@@ -322,19 +327,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
                                   ),
                                 ),
                               ),
-                              // Export CSV del mes (premium): discreto, junto
-                              // al eyebrow — es una acción de power user.
-                              IconButton(
-                                onPressed: _exportMonthCsv,
-                                tooltip: AppLocalizations.of(context)
-                                    .exportCsvTooltip,
-                                visualDensity: VisualDensity.compact,
-                                icon: Icon(
-                                  Icons.ios_share_rounded,
-                                  size: 17,
-                                  color: theme.textSecondary
-                                      .withValues(alpha: 0.8),
-                                ),
+                              // Meses anteriores, búsqueda y exportación viven
+                              // en el historial: acá queda solo lo reciente.
+                              TextButton(
+                                onPressed: () =>
+                                    MovementHistoryScreen.open(context),
+                                child: Text(t.expensesHistoryOpen),
                               ),
                             ],
                           ),
@@ -441,39 +439,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
     );
   }
 
-  /// Exporta los movimientos del mes a CSV (premium) y abre el share sheet.
-  Future<void> _exportMonthCsv() async {
-    final t = AppLocalizations.of(context);
-    final isPremium = ref.read(premiumProvider).value ?? false;
-    if (!isPremium) {
-      PremiumPaywall.show(context, source: 'expenses_export');
-      return;
-    }
-
-    try {
-      final exported = await ExpenseCsvExporter.exportCurrentMonth(
-        feed: _effectiveFeedForBreakdowns(),
-        t: t,
-        localeTag: Localizations.localeOf(context).toString(),
-      );
-      if (!mounted) return;
-      if (exported == 0) {
-        AppSnackBar.show(
-          context,
-          message: t.exportCsvEmpty,
-          type: AppSnackBarType.neutral,
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      AppSnackBar.show(
-        context,
-        message: t.commonErrorWithDetails('$e'),
-        type: AppSnackBarType.error,
-      );
-    }
-  }
-
   List<FeedItemModel> _effectiveFeedForBreakdowns() {
     final feed = ref.read(combinedFeedControllerProvider).value ??
         const <FeedItemModel>[];
@@ -570,6 +535,15 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
   /// un teen en familia) no tiene parte.
   double _memberShareAmount(FeedItemModel item, String? userId) {
     if (userId == null) return 0.0;
+
+    // Con el reparto real a mano (montos fijos, o partes entre algunos) no hay
+    // nada que estimar: es el mismo dato con el que el servidor suma el total.
+    final splits = ref.read(expenseDetailCacheProvider)[item.id]?.splits;
+    if (item.isRealExpense && splits != null && splits.isNotEmpty) {
+      return splits
+          .where((split) => split.userId == userId)
+          .fold(0.0, (total, split) => total + split.amount);
+    }
 
     final splitType = (item.splitType ?? 'equal').toLowerCase();
     if (splitType == SplitType.personal.name || splitType == 'gift') {
@@ -809,7 +783,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
     final showDebtChip = !showCoupleDebtFooter &&
         !isSharedEconomy &&
         myDebtBalance != null &&
-        myDebtBalance.abs() > 10;
+        myDebtBalance.abs() > ref.watch(currencyProvider).settledTolerance;
 
     // Surface base instead of the hero gradient: at this size the full-bleed
     // cream gradient washed the whole screen into one tone. The white card
@@ -1127,8 +1101,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
     final firstName = partnerFullName.trim().split(RegExp(r'\s+')).first;
     final partnerName =
         firstName.isEmpty ? t.homeCouplePartnerFallback : firstName;
-    final even = balance.abs() <= 10;
-    final owesPartner = balance < -10;
+    final even = balance.abs() <= currency.settledTolerance;
+    final owesPartner = !even && balance < 0;
     final statusText = even
         ? t.coupleWeekMoneyEven
         : owesPartner
@@ -1342,7 +1316,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                item.title,
+                                _compactMovementTitle(
+                                  item.title,
+                                  titleKey: item.titleKey,
+                                  category: item.category,
+                                  transactionType: item.transactionType,
+                                ),
                                 style: AppTypography.bodyStrong.copyWith(
                                   color: theme.textPrimary,
                                 ),
@@ -1459,12 +1438,16 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    label,
-                    style: AppTypography.caption.copyWith(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: theme.textMuted,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      label,
+                      style: AppTypography.caption.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: theme.textMuted,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -1901,33 +1884,43 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
     Map<String, ExpenseModel> expenseMap,
   ) {
     if (item.isRealExpense) {
-      final expense = expenseMap[item.id] ??
-          ExpenseModel(
-            id: item.id,
-            title: item.title,
-            titleKey: item.titleKey,
-            amount: item.amount,
-            category: item.category,
-            householdId: '',
-            paidBy: item.payerId,
-            paidAt: item.date,
-            createdAt: item.date,
-            payerFullName: item.payerFullName,
-            payerEmail: item.payerEmail,
-            splitType: item.splitType,
-            isShared: item.splitType != SplitType.personal.name,
-            type: item.title.toLowerCase().contains('liquidación')
-                ? 'settlement'
-                : 'expense',
-          );
-      return _buildRealExpenseCard(expense);
+      return _buildExpenseCard(
+        expenseMap[item.id] ?? _expenseFromFeedItem(item),
+      );
     } else {
       return _buildPlannedExpenseCard(item);
     }
   }
 
-  Widget _buildRealExpenseCard(ExpenseModel expense) {
-    return _buildExpenseCard(expense);
+  /// "Omitir" saca el vencimiento con un toque, así que se puede deshacer.
+  Future<void> _skipPlannedExpense(FeedItemModel item) async {
+    final t = AppLocalizations.of(context);
+    final controller = ref.read(combinedFeedControllerProvider.notifier);
+
+    Future<void> run(Future<void> Function() action,
+        {VoidCallback? then}) async {
+      try {
+        await action();
+        if (mounted) then?.call();
+      } catch (_) {
+        if (!mounted) return;
+        AppSnackBar.show(
+          context,
+          message: t.expensesPlannedUpdateError,
+          type: AppSnackBarType.error,
+        );
+      }
+    }
+
+    await run(
+      () => controller.discardPlannedExpense(item.id),
+      then: () => AppSnackBar.show(
+        context,
+        message: t.expensesPlannedSkippedSnack,
+        actionLabel: t.commonUndo,
+        onAction: () => run(() => controller.restorePlannedExpense(item.id)),
+      ),
+    );
   }
 
   Widget _buildPlannedExpenseCard(FeedItemModel item) {
@@ -1981,118 +1974,125 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
           const SizedBox(width: 16),
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  _compactMovementTitle(
-                    item.title,
-                    titleKey: item.titleKey,
-                    category: item.category,
-                    transactionType: item.transactionType,
-                  ),
-                  style: AppTypography.cardTitle.copyWith(
-                    color: theme.textPrimary,
-                    height: 1.15,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _compactMovementTitle(
+                          item.title,
+                          titleKey: item.titleKey,
+                          category: item.category,
+                          transactionType: item.transactionType,
+                        ),
+                        style: AppTypography.cardTitle.copyWith(
+                          color: theme.textPrimary,
+                          height: 1.15,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        _formatCurrency(item.amount),
+                        style: AppTypography.cardTitle.copyWith(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: theme.textPrimary.withValues(
+                            alpha: theme.isDarkMode ? 0.92 : 0.72,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
-                _buildPlannedStatusBadge(item),
+                // En pantallas angostas los botones bajan a otra línea.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 6,
+                  children: [
+                    _buildPlannedStatusBadge(item),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton(
+                          onPressed: () => _skipPlannedExpense(item),
+                          style: TextButton.styleFrom(
+                            foregroundColor: theme.textMuted,
+                            minimumSize: const Size(48, 30),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 5,
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            AppLocalizations.of(context).expensesPlannedSkip,
+                            style: AppTypography.caption.copyWith(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        ElevatedButton(
+                          onPressed: () async {
+                            final result =
+                                await PlannedExpensePaymentSheet.show(
+                                    context, item);
+                            if (!mounted ||
+                                result == null ||
+                                result['success'] != true) {
+                              return;
+                            }
+                            AppSnackBar.show(
+                              context,
+                              message: AppLocalizations.of(context)
+                                  .expensesPlannedPaymentSnack(
+                                item.transactionType,
+                                result['title'].toString(),
+                              ),
+                              type: AppSnackBarType.success,
+                              duration: const Duration(milliseconds: 2200),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor:
+                                AppColors.primary.withValues(alpha: 0.1),
+                            foregroundColor: AppColors.primary,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 7,
+                            ),
+                            minimumSize: const Size(66, 30),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Text(
+                            AppLocalizations.of(context)
+                                .expensesPlannedPay(item.transactionType),
+                            style: AppTypography.caption.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ],
             ),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  _formatCurrency(item.amount),
-                  style: AppTypography.cardTitle.copyWith(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: theme.textPrimary.withValues(
-                      alpha: theme.isDarkMode ? 0.92 : 0.72,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextButton(
-                    onPressed: () => ref
-                        .read(combinedFeedControllerProvider.notifier)
-                        .discardPlannedExpense(item.id),
-                    style: TextButton.styleFrom(
-                      foregroundColor: theme.textMuted,
-                      minimumSize: const Size(48, 30),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 5,
-                      ),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      AppLocalizations.of(context).expensesPlannedSkip,
-                      style: AppTypography.caption.copyWith(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  ElevatedButton(
-                    onPressed: () async {
-                      final result =
-                          await PlannedExpensePaymentSheet.show(context, item);
-                      if (!mounted ||
-                          result == null ||
-                          result['success'] != true) {
-                        return;
-                      }
-                      AppSnackBar.show(
-                        context,
-                        message: AppLocalizations.of(context)
-                            .expensesPlannedPaymentSnack(
-                          item.transactionType,
-                          result['title'].toString(),
-                        ),
-                        type: AppSnackBarType.success,
-                        duration: const Duration(milliseconds: 2200),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                      foregroundColor: AppColors.primary,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 7,
-                      ),
-                      minimumSize: const Size(66, 30),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: Text(
-                      AppLocalizations.of(context)
-                          .expensesPlannedPay(item.transactionType),
-                      style: AppTypography.caption.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
           ),
         ],
       ),
@@ -2167,6 +2167,17 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
     return difference <= 2;
   }
 
+  /// Mismo criterio que el servidor: borra quien lo cargó o quien administra
+  /// el hogar. Si todavía no se sabe quién lo cargó, decide el servidor.
+  bool _canDelete(ExpenseModel expense) {
+    final createdById = expense.createdById;
+    if (createdById == null) return true;
+    final currentUserId = ref.watch(currentUserIdProvider);
+    return createdById == currentUserId ||
+        (ref.watch(householdMembersProvider).value ?? const [])
+            .any((m) => m.userId == currentUserId && m.isOwner);
+  }
+
   Widget _buildExpenseCard(ExpenseModel expense) {
     if (expense.isSettlement) return _buildSettlementCard(expense);
 
@@ -2191,6 +2202,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
     );
 
     return AppSwipeToDelete(
+      enabled: _canDelete(expense),
       dismissibleKey: Key(expense.id),
       borderRadius: 22,
       confirm: () async {
@@ -2214,15 +2226,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
           ),
         );
       },
-      onDeleted: () {
-        ref.read(expenseControllerProvider.notifier).deleteExpense(expense.id);
-        AppSnackBar.show(
-          context,
-          message: AppLocalizations.of(context).expensesDeletedSnack,
-          type: AppSnackBarType.success,
-          duration: const Duration(milliseconds: 1500),
-        );
-      },
+      onDeleted: () => deleteExpenseWithFeedback(context, expense.id),
       child: AnimatedPress(
         onTap: () => _showExpenseDetailSheet(expense),
         child: Container(
@@ -2284,8 +2288,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
                       children: [
                         Flexible(
                           child: Text(
-                            isShared && expense.payerDisplayName.isNotEmpty
-                                ? '${DateFormat('d MMM', Localizations.localeOf(context).toString()).format(expense.paidAt)} · ${expense.payerDisplayName}'
+                            isShared && expense.payerName != null
+                                ? '${DateFormat('d MMM', Localizations.localeOf(context).toString()).format(expense.paidAt)} · ${expense.payerName}'
                                 : DateFormat(
                                     'd MMM',
                                     Localizations.localeOf(context).toString(),
@@ -2366,68 +2370,73 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
 
   Widget _buildSettlementCard(ExpenseModel expense) {
     final theme = context.theme;
+    final t = AppLocalizations.of(context);
     final isCouple =
         ref.watch(householdCapabilitiesProvider).type == HouseholdType.couple;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.accentBlue.withValues(
-          alpha: theme.isDarkMode ? 0.12 : 0.04,
-        ),
-        borderRadius: BorderRadius.circular(AppRadii.xl),
-        border: Border.all(
+    return AnimatedPress(
+      onTap: () => _showExpenseDetailSheet(expense),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
           color: AppColors.accentBlue.withValues(
-            alpha: theme.isDarkMode ? 0.24 : 0.1,
+            alpha: theme.isDarkMode ? 0.12 : 0.04,
+          ),
+          borderRadius: BorderRadius.circular(AppRadii.xl),
+          border: Border.all(
+            color: AppColors.accentBlue.withValues(
+              alpha: theme.isDarkMode ? 0.24 : 0.1,
+            ),
           ),
         ),
-      ),
-      child: Row(
-        children: [
-          if (isCouple)
-            const HouseholdArt(kind: HouseholdArtKind.wallet, size: 40)
-          else
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: theme.surface,
-                shape: BoxShape.circle,
+        child: Row(
+          children: [
+            if (isCouple)
+              const HouseholdArt(kind: HouseholdArtKind.wallet, size: 40)
+            else
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(
+                  color: theme.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.sync_alt_rounded,
+                  size: 22,
+                  color: AppColors.accentBlue,
+                ),
               ),
-              child: const Icon(
-                Icons.sync_alt_rounded,
-                size: 22,
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t.expensesSettlementCardTitle,
+                    style: AppTypography.cardTitle.copyWith(
+                      color: AppColors.accentBlue,
+                    ),
+                  ),
+                  Text(
+                    t.expensesSettlementCardBody(
+                      expense.payerName ?? t.familyFeedSomeone,
+                    ),
+                    style: AppTypography.caption.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: theme.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              _formatCurrency(expense.amount),
+              style: AppTypography.cardTitle.copyWith(
+                fontWeight: FontWeight.w800,
                 color: AppColors.accentBlue,
               ),
             ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  AppLocalizations.of(context).expensesSettlementCardTitle,
-                  style: AppTypography.cardTitle.copyWith(
-                    color: AppColors.accentBlue,
-                  ),
-                ),
-                Text(
-                  AppLocalizations.of(context)
-                      .expensesSettlementCardBody(expense.payerDisplayName),
-                  style: AppTypography.caption.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: theme.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            _formatCurrency(expense.amount),
-            style: AppTypography.cardTitle.copyWith(
-              fontWeight: FontWeight.w800,
-              color: AppColors.accentBlue,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

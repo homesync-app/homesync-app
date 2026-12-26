@@ -5559,23 +5559,77 @@ abstract class AppLocalizations {
   /// **'Parecido a {month}'**
   String trendDeltaFlat(String month);
 
+  /// Gasto de lo que va del mes contra el mes anterior hasta el mismo día.
+  ///
+  /// In es, this message translates to:
+  /// **'{pct}% menos que a esta altura de {month}'**
+  String trendPaceDown(int pct, String month);
+
+  /// Gasto de lo que va del mes contra el mes anterior hasta el mismo día.
+  ///
+  /// In es, this message translates to:
+  /// **'{pct}% más que a esta altura de {month}'**
+  String trendPaceUp(int pct, String month);
+
+  /// Gasto de lo que va del mes contra el mes anterior hasta el mismo día.
+  ///
+  /// In es, this message translates to:
+  /// **'Igual que a esta altura de {month}'**
+  String trendPaceFlat(String month);
+
+  /// Etiqueta del gasto total con el que cerraría el mes, según los últimos meses.
+  ///
+  /// In es, this message translates to:
+  /// **'Cierre estimado del mes'**
+  String get trendEstimatedClose;
+
+  /// Como trendEstimatedClose, en hogares con gastos divididos: es la parte de quien mira.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu parte estimada al cierre del mes'**
+  String get trendEstimatedCloseShare;
+
+  /// Gasto del mes en hogares con economía compartida o de una sola persona.
+  ///
+  /// In es, this message translates to:
+  /// **'Gastado este mes'**
+  String get trendCurrentMonthTotalLabel;
+
+  /// Aviso de un presupuesto con menos del 20% disponible.
+  ///
+  /// In es, this message translates to:
+  /// **'{category}: quedan {amount} hasta fin de mes'**
+  String budgetAlertNear(String category, String amount);
+
+  /// Aviso de un presupuesto usado por completo, sin pasarse.
+  ///
+  /// In es, this message translates to:
+  /// **'{category}: llegaste al tope del mes'**
+  String budgetAlertReached(String category);
+
+  /// Aviso de un presupuesto superado.
+  ///
+  /// In es, this message translates to:
+  /// **'{category}: {amount} por encima del tope'**
+  String budgetAlertOver(String category, String amount);
+
+  /// Aviso del presupuesto más urgente cuando hay otros en la misma situación.
+  ///
+  /// In es, this message translates to:
+  /// **'{message} · y {count} más'**
+  String budgetAlertMore(String message, int count);
+
+  /// Lector de pantalla: sugerencia de un movimiento ya cargado en el formulario.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar {title}, {amount}, como la última vez'**
+  String expensesFormSuggestionSemantic(String title, String amount);
+
   /// No description provided for @trendCurrentMonthLabel.
   ///
   /// In es, this message translates to:
   /// **'Tu parte gastada este mes'**
   String get trendCurrentMonthLabel;
-
-  /// No description provided for @exportCsvTooltip.
-  ///
-  /// In es, this message translates to:
-  /// **'Exportar mes (CSV)'**
-  String get exportCsvTooltip;
-
-  /// No description provided for @exportCsvEmpty.
-  ///
-  /// In es, this message translates to:
-  /// **'No hay movimientos este mes para exportar'**
-  String get exportCsvEmpty;
 
   /// No description provided for @exportCsvShareSubject.
   ///
@@ -12354,7 +12408,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifExpenseAddedBody.
   ///
   /// In es, this message translates to:
-  /// **'{actor} {kind, select, groceries{compró en} other{gastó en}} {title} ({amount})'**
+  /// **'{actor} {kind, select, groceries{compró en} income{registró el ingreso} on_behalf{cargó a tu nombre} other{gastó en}} {title} ({amount})'**
   String notifExpenseAddedBody(
       String actor, String kind, String title, String amount);
 
@@ -13965,6 +14019,216 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'{name} ya está en la lista.'**
   String shoppingAlreadyListed(String name);
+
+  /// Acción de un aviso que revierte lo último.
+  ///
+  /// In es, this message translates to:
+  /// **'Deshacer'**
+  String get commonUndo;
+
+  /// Reparto en partes iguales entre tres o más personas.
+  ///
+  /// In es, this message translates to:
+  /// **'Partes iguales'**
+  String get expensesFormSplitEvenly;
+
+  /// Botón del detalle: carga un movimiento nuevo con los mismos datos y fecha de hoy.
+  ///
+  /// In es, this message translates to:
+  /// **'Repetir'**
+  String get expensesDetailRepeat;
+
+  /// Botón del detalle de una liquidación.
+  ///
+  /// In es, this message translates to:
+  /// **'Deshacer liquidación'**
+  String get expensesUndoSettlementAction;
+
+  /// Título del diálogo.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Deshacer la liquidación?'**
+  String get expensesUndoSettlementTitle;
+
+  /// Cuerpo del diálogo.
+  ///
+  /// In es, this message translates to:
+  /// **'Se borra el pago de {amount} y la deuda vuelve a aparecer.'**
+  String expensesUndoSettlementBody(String amount);
+
+  /// Confirma el diálogo.
+  ///
+  /// In es, this message translates to:
+  /// **'Deshacer'**
+  String get expensesUndoSettlementConfirm;
+
+  /// Aviso al terminar.
+  ///
+  /// In es, this message translates to:
+  /// **'Liquidación deshecha'**
+  String get expensesUndoSettlementDone;
+
+  /// Aviso al omitir un vencimiento; trae la acción Deshacer.
+  ///
+  /// In es, this message translates to:
+  /// **'Vencimiento omitido'**
+  String get expensesPlannedSkippedSnack;
+
+  /// Error al omitir o recuperar un vencimiento.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos guardar el cambio. Intentá de nuevo.'**
+  String get expensesPlannedUpdateError;
+
+  /// Título de la pantalla de movimientos por mes.
+  ///
+  /// In es, this message translates to:
+  /// **'Historial'**
+  String get expensesHistoryTitle;
+
+  /// Enlace desde Movimientos al historial por mes.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver historial'**
+  String get expensesHistoryOpen;
+
+  /// Botón para retroceder un mes.
+  ///
+  /// In es, this message translates to:
+  /// **'Mes anterior'**
+  String get expensesHistoryPreviousMonth;
+
+  /// Botón para avanzar un mes.
+  ///
+  /// In es, this message translates to:
+  /// **'Mes siguiente'**
+  String get expensesHistoryNextMonth;
+
+  /// Campo de búsqueda del historial.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar por nombre, categoría o persona'**
+  String get expensesHistorySearchHint;
+
+  /// Filtro del historial.
+  ///
+  /// In es, this message translates to:
+  /// **'Todo'**
+  String get expensesHistoryFilterAll;
+
+  /// Filtro del historial.
+  ///
+  /// In es, this message translates to:
+  /// **'Gastos'**
+  String get expensesHistoryFilterExpenses;
+
+  /// Filtro del historial.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresos'**
+  String get expensesHistoryFilterIncomes;
+
+  /// Filtro del historial: lo que se reparte.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartidos'**
+  String get expensesHistoryFilterShared;
+
+  /// Filtro del historial: lo que no se reparte.
+  ///
+  /// In es, this message translates to:
+  /// **'Personales'**
+  String get expensesHistoryFilterPersonal;
+
+  /// Total de gastos de lo que se ve en el historial.
+  ///
+  /// In es, this message translates to:
+  /// **'Gastado'**
+  String get expensesHistorySpent;
+
+  /// Total de ingresos de lo que se ve en el historial.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresos: {amount}'**
+  String expensesHistoryIncome(String amount);
+
+  /// Cantidad de movimientos visibles.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 movimiento} other{{count} movimientos}}'**
+  String expensesHistoryCount(int count);
+
+  /// Mes sin movimientos.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin movimientos en {month}'**
+  String expensesHistoryEmpty(String month);
+
+  /// Hay movimientos en el mes, pero los filtros no dejan ninguno.
+  ///
+  /// In es, this message translates to:
+  /// **'Nada coincide con la búsqueda'**
+  String get expensesHistoryNoMatches;
+
+  /// Vuelve a mostrar todo el mes.
+  ///
+  /// In es, this message translates to:
+  /// **'Limpiar filtros'**
+  String get expensesHistoryClearFilters;
+
+  /// Error de carga del historial.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos cargar el historial.'**
+  String get expensesHistoryLoadError;
+
+  /// Botón del historial.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir o exportar'**
+  String get expensesHistoryShareTooltip;
+
+  /// Comparte un texto con los totales de lo que se ve.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir resumen'**
+  String get expensesHistoryShareSummary;
+
+  /// Exporta lo que se ve a una planilla (premium).
+  ///
+  /// In es, this message translates to:
+  /// **'Exportar CSV'**
+  String get expensesHistoryExportCsv;
+
+  /// Línea del resumen que se comparte por chat.
+  ///
+  /// In es, this message translates to:
+  /// **'Gastos: {amount}'**
+  String financeShareSpent(String amount);
+
+  /// Línea del resumen que se comparte por chat.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresos: {amount}'**
+  String financeShareIncome(String amount);
+
+  /// Encabezado del resumen que se comparte por chat.
+  ///
+  /// In es, this message translates to:
+  /// **'En qué se fue'**
+  String get financeShareCategories;
+
+  /// Encabezado del resumen que se comparte por chat.
+  ///
+  /// In es, this message translates to:
+  /// **'Quién pagó'**
+  String get financeSharePayers;
+
+  /// Resto de categorías del resumen que se comparte por chat.
+  ///
+  /// In es, this message translates to:
+  /// **'Otros'**
+  String get financeShareOther;
 }
 
 class _AppLocalizationsDelegate

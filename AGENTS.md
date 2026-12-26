@@ -243,6 +243,21 @@ dart run arb_translate
 - Código de invitación pegado: un `TextField` de una línea quita los saltos antes de los
   `inputFormatters`, así que el link queda pegado al texto siguiente. Si cambia
   `invitationShareMessage`, actualizar el test de `extractInviteCodeFromText`.
+- Fechas de finanzas (`expense_dates.dart`): un movimiento es un instante (se guarda en UTC, se
+  muestra local; si se elige otro día va al mediodía) y un vencimiento es un día sin hora
+  (`parseDueDay`). Parsear un vencimiento como instante lo corre al día anterior en Argentina.
+- `save_expense_v4` recibe `p_request_id` (reintento sin duplicar) desde `20261225130000`: esa
+  migración va a producción antes que cualquier app que lo mande.
+- Título de un movimiento: manda lo que escribió la persona; solo se traducen los nombres genéricos
+  (`localizedFinanceTitle`). "Están a mano" se decide con `AppCurrency.settledTolerance`.
+- Dentro de un notifier, `ref.invalidate` de su propio provider falla en debug: usar
+  `ref.invalidateSelf()` o `refreshFinance(ref.container.invalidate)`.
+- Categoría automática (`expense_category_matcher.dart`): manda el historial del hogar
+  (`movement_memory.dart`), después las palabras conocidas. Un gasto pasa a ingreso solo con palabras
+  inequívocas (`_clearIncome`); lo elegido a mano no se pisa. Términos en minúscula y sin tildes.
+- Ritmo del mes (`month_pace.dart`): se compara contra la misma altura del mes anterior, nunca un mes a
+  medias contra uno entero, y el cierre se estima con lo que se gastó después de ese día en meses
+  anteriores (el gasto no es parejo por día).
 - Notificaciones: un tipo nuevo se suma en `mainTabForNotification` para que tocarla lleve a su
   pestaña. `send-notification` manda ese tipo en `data.type`.
 - Accesibilidad: `AnimatedPress` ya es un botón para el lector de pantalla (rol, habilitado,

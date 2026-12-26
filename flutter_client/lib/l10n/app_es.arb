@@ -2378,9 +2378,109 @@
       }
     }
   },
+  "trendPaceDown": "{pct}% menos que a esta altura de {month}",
+  "@trendPaceDown": {
+    "description": "Gasto de lo que va del mes contra el mes anterior hasta el mismo día.",
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "trendPaceUp": "{pct}% más que a esta altura de {month}",
+  "@trendPaceUp": {
+    "description": "Gasto de lo que va del mes contra el mes anterior hasta el mismo día.",
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "trendPaceFlat": "Igual que a esta altura de {month}",
+  "@trendPaceFlat": {
+    "description": "Gasto de lo que va del mes contra el mes anterior hasta el mismo día.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "trendEstimatedClose": "Cierre estimado del mes",
+  "@trendEstimatedClose": {
+    "description": "Etiqueta del gasto total con el que cerraría el mes, según los últimos meses."
+  },
+  "trendEstimatedCloseShare": "Tu parte estimada al cierre del mes",
+  "@trendEstimatedCloseShare": {
+    "description": "Como trendEstimatedClose, en hogares con gastos divididos: es la parte de quien mira."
+  },
+  "trendCurrentMonthTotalLabel": "Gastado este mes",
+  "@trendCurrentMonthTotalLabel": {
+    "description": "Gasto del mes en hogares con economía compartida o de una sola persona."
+  },
+  "budgetAlertNear": "{category}: quedan {amount} hasta fin de mes",
+  "@budgetAlertNear": {
+    "description": "Aviso de un presupuesto con menos del 20% disponible.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAlertReached": "{category}: llegaste al tope del mes",
+  "@budgetAlertReached": {
+    "description": "Aviso de un presupuesto usado por completo, sin pasarse.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAlertOver": "{category}: {amount} por encima del tope",
+  "@budgetAlertOver": {
+    "description": "Aviso de un presupuesto superado.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAlertMore": "{message} · y {count} más",
+  "@budgetAlertMore": {
+    "description": "Aviso del presupuesto más urgente cuando hay otros en la misma situación.",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expensesFormSuggestionSemantic": "Usar {title}, {amount}, como la última vez",
+  "@expensesFormSuggestionSemantic": {
+    "description": "Lector de pantalla: sugerencia de un movimiento ya cargado en el formulario.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "trendCurrentMonthLabel": "Tu parte gastada este mes",
-  "exportCsvTooltip": "Exportar mes (CSV)",
-  "exportCsvEmpty": "No hay movimientos este mes para exportar",
   "exportCsvShareSubject": "Finanzas de {month} — HomeSync",
   "@exportCsvShareSubject": {
     "placeholders": {
@@ -5412,7 +5512,7 @@
     }
   },
   "notifExpenseAddedTitle": "Nuevo movimiento",
-  "notifExpenseAddedBody": "{actor} {kind, select, groceries{compró en} other{gastó en}} {title} ({amount})",
+  "notifExpenseAddedBody": "{actor} {kind, select, groceries{compró en} income{registró el ingreso} on_behalf{cargó a tu nombre} other{gastó en}} {title} ({amount})",
   "@notifExpenseAddedBody": {
     "placeholders": {
       "actor": {
@@ -6624,5 +6724,175 @@
         "type": "String"
       }
     }
+  },
+  "commonUndo": "Deshacer",
+  "@commonUndo": {
+    "description": "Acción de un aviso que revierte lo último."
+  },
+  "expensesFormSplitEvenly": "Partes iguales",
+  "@expensesFormSplitEvenly": {
+    "description": "Reparto en partes iguales entre tres o más personas."
+  },
+  "expensesDetailRepeat": "Repetir",
+  "@expensesDetailRepeat": {
+    "description": "Botón del detalle: carga un movimiento nuevo con los mismos datos y fecha de hoy."
+  },
+  "expensesUndoSettlementAction": "Deshacer liquidación",
+  "@expensesUndoSettlementAction": {
+    "description": "Botón del detalle de una liquidación."
+  },
+  "expensesUndoSettlementTitle": "¿Deshacer la liquidación?",
+  "@expensesUndoSettlementTitle": {
+    "description": "Título del diálogo."
+  },
+  "expensesUndoSettlementBody": "Se borra el pago de {amount} y la deuda vuelve a aparecer.",
+  "@expensesUndoSettlementBody": {
+    "description": "Cuerpo del diálogo.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expensesUndoSettlementConfirm": "Deshacer",
+  "@expensesUndoSettlementConfirm": {
+    "description": "Confirma el diálogo."
+  },
+  "expensesUndoSettlementDone": "Liquidación deshecha",
+  "@expensesUndoSettlementDone": {
+    "description": "Aviso al terminar."
+  },
+  "expensesPlannedSkippedSnack": "Vencimiento omitido",
+  "@expensesPlannedSkippedSnack": {
+    "description": "Aviso al omitir un vencimiento; trae la acción Deshacer."
+  },
+  "expensesPlannedUpdateError": "No pudimos guardar el cambio. Intentá de nuevo.",
+  "@expensesPlannedUpdateError": {
+    "description": "Error al omitir o recuperar un vencimiento."
+  },
+  "expensesHistoryTitle": "Historial",
+  "@expensesHistoryTitle": {
+    "description": "Título de la pantalla de movimientos por mes."
+  },
+  "expensesHistoryOpen": "Ver historial",
+  "@expensesHistoryOpen": {
+    "description": "Enlace desde Movimientos al historial por mes."
+  },
+  "expensesHistoryPreviousMonth": "Mes anterior",
+  "@expensesHistoryPreviousMonth": {
+    "description": "Botón para retroceder un mes."
+  },
+  "expensesHistoryNextMonth": "Mes siguiente",
+  "@expensesHistoryNextMonth": {
+    "description": "Botón para avanzar un mes."
+  },
+  "expensesHistorySearchHint": "Buscar por nombre, categoría o persona",
+  "@expensesHistorySearchHint": {
+    "description": "Campo de búsqueda del historial."
+  },
+  "expensesHistoryFilterAll": "Todo",
+  "@expensesHistoryFilterAll": {
+    "description": "Filtro del historial."
+  },
+  "expensesHistoryFilterExpenses": "Gastos",
+  "@expensesHistoryFilterExpenses": {
+    "description": "Filtro del historial."
+  },
+  "expensesHistoryFilterIncomes": "Ingresos",
+  "@expensesHistoryFilterIncomes": {
+    "description": "Filtro del historial."
+  },
+  "expensesHistoryFilterShared": "Compartidos",
+  "@expensesHistoryFilterShared": {
+    "description": "Filtro del historial: lo que se reparte."
+  },
+  "expensesHistoryFilterPersonal": "Personales",
+  "@expensesHistoryFilterPersonal": {
+    "description": "Filtro del historial: lo que no se reparte."
+  },
+  "expensesHistorySpent": "Gastado",
+  "@expensesHistorySpent": {
+    "description": "Total de gastos de lo que se ve en el historial."
+  },
+  "expensesHistoryIncome": "Ingresos: {amount}",
+  "@expensesHistoryIncome": {
+    "description": "Total de ingresos de lo que se ve en el historial.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expensesHistoryCount": "{count, plural, =1{1 movimiento} other{{count} movimientos}}",
+  "@expensesHistoryCount": {
+    "description": "Cantidad de movimientos visibles.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expensesHistoryEmpty": "Sin movimientos en {month}",
+  "@expensesHistoryEmpty": {
+    "description": "Mes sin movimientos.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "expensesHistoryNoMatches": "Nada coincide con la búsqueda",
+  "@expensesHistoryNoMatches": {
+    "description": "Hay movimientos en el mes, pero los filtros no dejan ninguno."
+  },
+  "expensesHistoryClearFilters": "Limpiar filtros",
+  "@expensesHistoryClearFilters": {
+    "description": "Vuelve a mostrar todo el mes."
+  },
+  "expensesHistoryLoadError": "No pudimos cargar el historial.",
+  "@expensesHistoryLoadError": {
+    "description": "Error de carga del historial."
+  },
+  "expensesHistoryShareTooltip": "Compartir o exportar",
+  "@expensesHistoryShareTooltip": {
+    "description": "Botón del historial."
+  },
+  "expensesHistoryShareSummary": "Compartir resumen",
+  "@expensesHistoryShareSummary": {
+    "description": "Comparte un texto con los totales de lo que se ve."
+  },
+  "expensesHistoryExportCsv": "Exportar CSV",
+  "@expensesHistoryExportCsv": {
+    "description": "Exporta lo que se ve a una planilla (premium)."
+  },
+  "financeShareSpent": "Gastos: {amount}",
+  "@financeShareSpent": {
+    "description": "Línea del resumen que se comparte por chat.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financeShareIncome": "Ingresos: {amount}",
+  "@financeShareIncome": {
+    "description": "Línea del resumen que se comparte por chat.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financeShareCategories": "En qué se fue",
+  "@financeShareCategories": {
+    "description": "Encabezado del resumen que se comparte por chat."
+  },
+  "financeSharePayers": "Quién pagó",
+  "@financeSharePayers": {
+    "description": "Encabezado del resumen que se comparte por chat."
+  },
+  "financeShareOther": "Otros",
+  "@financeShareOther": {
+    "description": "Resto de categorías del resumen que se comparte por chat."
   }
 }

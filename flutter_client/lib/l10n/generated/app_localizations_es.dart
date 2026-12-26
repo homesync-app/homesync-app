@@ -3549,13 +3549,56 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String trendPaceDown(int pct, String month) {
+    return '$pct% menos que a esta altura de $month';
+  }
+
+  @override
+  String trendPaceUp(int pct, String month) {
+    return '$pct% más que a esta altura de $month';
+  }
+
+  @override
+  String trendPaceFlat(String month) {
+    return 'Igual que a esta altura de $month';
+  }
+
+  @override
+  String get trendEstimatedClose => 'Cierre estimado del mes';
+
+  @override
+  String get trendEstimatedCloseShare => 'Tu parte estimada al cierre del mes';
+
+  @override
+  String get trendCurrentMonthTotalLabel => 'Gastado este mes';
+
+  @override
+  String budgetAlertNear(String category, String amount) {
+    return '$category: quedan $amount hasta fin de mes';
+  }
+
+  @override
+  String budgetAlertReached(String category) {
+    return '$category: llegaste al tope del mes';
+  }
+
+  @override
+  String budgetAlertOver(String category, String amount) {
+    return '$category: $amount por encima del tope';
+  }
+
+  @override
+  String budgetAlertMore(String message, int count) {
+    return '$message · y $count más';
+  }
+
+  @override
+  String expensesFormSuggestionSemantic(String title, String amount) {
+    return 'Usar $title, $amount, como la última vez';
+  }
+
+  @override
   String get trendCurrentMonthLabel => 'Tu parte gastada este mes';
-
-  @override
-  String get exportCsvTooltip => 'Exportar mes (CSV)';
-
-  @override
-  String get exportCsvEmpty => 'No hay movimientos este mes para exportar';
 
   @override
   String exportCsvShareSubject(String month) {
@@ -7752,6 +7795,8 @@ class AppLocalizationsEs extends AppLocalizations {
       kind,
       {
         'groceries': 'compró en',
+        'income': 'registró el ingreso',
+        'on_behalf': 'cargó a tu nombre',
         'other': 'gastó en',
       },
     );
@@ -8866,4 +8911,129 @@ class AppLocalizationsEs extends AppLocalizations {
   String shoppingAlreadyListed(String name) {
     return '$name ya está en la lista.';
   }
+
+  @override
+  String get commonUndo => 'Deshacer';
+
+  @override
+  String get expensesFormSplitEvenly => 'Partes iguales';
+
+  @override
+  String get expensesDetailRepeat => 'Repetir';
+
+  @override
+  String get expensesUndoSettlementAction => 'Deshacer liquidación';
+
+  @override
+  String get expensesUndoSettlementTitle => '¿Deshacer la liquidación?';
+
+  @override
+  String expensesUndoSettlementBody(String amount) {
+    return 'Se borra el pago de $amount y la deuda vuelve a aparecer.';
+  }
+
+  @override
+  String get expensesUndoSettlementConfirm => 'Deshacer';
+
+  @override
+  String get expensesUndoSettlementDone => 'Liquidación deshecha';
+
+  @override
+  String get expensesPlannedSkippedSnack => 'Vencimiento omitido';
+
+  @override
+  String get expensesPlannedUpdateError =>
+      'No pudimos guardar el cambio. Intentá de nuevo.';
+
+  @override
+  String get expensesHistoryTitle => 'Historial';
+
+  @override
+  String get expensesHistoryOpen => 'Ver historial';
+
+  @override
+  String get expensesHistoryPreviousMonth => 'Mes anterior';
+
+  @override
+  String get expensesHistoryNextMonth => 'Mes siguiente';
+
+  @override
+  String get expensesHistorySearchHint =>
+      'Buscar por nombre, categoría o persona';
+
+  @override
+  String get expensesHistoryFilterAll => 'Todo';
+
+  @override
+  String get expensesHistoryFilterExpenses => 'Gastos';
+
+  @override
+  String get expensesHistoryFilterIncomes => 'Ingresos';
+
+  @override
+  String get expensesHistoryFilterShared => 'Compartidos';
+
+  @override
+  String get expensesHistoryFilterPersonal => 'Personales';
+
+  @override
+  String get expensesHistorySpent => 'Gastado';
+
+  @override
+  String expensesHistoryIncome(String amount) {
+    return 'Ingresos: $amount';
+  }
+
+  @override
+  String expensesHistoryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count movimientos',
+      one: '1 movimiento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expensesHistoryEmpty(String month) {
+    return 'Sin movimientos en $month';
+  }
+
+  @override
+  String get expensesHistoryNoMatches => 'Nada coincide con la búsqueda';
+
+  @override
+  String get expensesHistoryClearFilters => 'Limpiar filtros';
+
+  @override
+  String get expensesHistoryLoadError => 'No pudimos cargar el historial.';
+
+  @override
+  String get expensesHistoryShareTooltip => 'Compartir o exportar';
+
+  @override
+  String get expensesHistoryShareSummary => 'Compartir resumen';
+
+  @override
+  String get expensesHistoryExportCsv => 'Exportar CSV';
+
+  @override
+  String financeShareSpent(String amount) {
+    return 'Gastos: $amount';
+  }
+
+  @override
+  String financeShareIncome(String amount) {
+    return 'Ingresos: $amount';
+  }
+
+  @override
+  String get financeShareCategories => 'En qué se fue';
+
+  @override
+  String get financeSharePayers => 'Quién pagó';
+
+  @override
+  String get financeShareOther => 'Otros';
 }
